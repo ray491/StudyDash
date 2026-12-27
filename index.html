@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#3f7777" />
+    <title>Study Dash — run, answer, survive</title>
+    <link rel="icon" type="image/webp" href="/mascot.webp" />
+    <link rel="preload" href="/fonts/luckiest-guy.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="app">
+      <section id="upload-screen" class="screen upload-screen">
+        <picture class="scene-bg" aria-hidden="true">
+          <source media="(max-aspect-ratio: 4/5)" srcset="/images/cove-mobile.jpg" />
+          <img src="/images/cove-desktop.jpg" alt="" draggable="false" />
+        </picture>
+        <div class="scene-shade" aria-hidden="true"></div>
+
+        <div class="menu-shell">
+          <main class="menu-layout">
+            <header class="menu-logo">
+              <svg class="logo-sprig logo-sprig--left" viewBox="0 0 96 74" aria-hidden="true" focusable="false">
+                <g fill="#a9ae47" stroke="#3d341c" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M8 64 C22 43 42 26 68 13 C58 37 36 56 8 64Z" />
+                  <path d="M30 48 C24 36 25 24 34 14 C40 27 38 39 30 48Z" />
+                  <path d="M49 32 C46 21 51 10 62 5 C65 17 59 27 49 32Z" />
+                  <path d="M20 62 C34 60 48 65 57 73 C42 76 28 72 20 62Z" />
+                </g>
+                <path d="M8 64 C24 44 45 27 68 13" fill="none" stroke="#f5e9a1" stroke-width="2.2" stroke-linecap="round" opacity=".6" />
+              </svg>
+
+              <h1 id="menu-title" class="stone-logo" aria-label="Study Dash">
+                <span class="stone-logo__line stone-logo__line--top" aria-hidden="true">
+                  <span class="stone-letter">S</span>
+                  <span class="stone-letter">T</span>
+                  <span class="stone-letter">U</span>
+                  <span class="stone-letter">D</span>
+                  <span class="stone-letter">Y</span>
+                </span>
+                <span class="stone-logo__line stone-logo__line--bottom" aria-hidden="true">
+                  <span class="stone-letter">D</span>
+                  <span class="stone-letter">A</span>
+                  <span class="stone-letter">S</span>
+                  <span class="stone-letter">H</span>
+                </span>
+              </h1>
+
+              <div class="logo-buddy" aria-hidden="true">
+                <img src="/mascot.webp" alt="" width="120" height="120" draggable="false" />
+              </div>
+
+              <svg class="logo-sprig logo-sprig--right" viewBox="0 0 96 74" aria-hidden="true" focusable="false">
+                <g fill="#8fa543" stroke="#3d341c" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M8 64 C22 43 42 26 68 13 C58 37 36 56 8 64Z" />
+                  <path d="M30 48 C24 36 25 24 34 14 C40 27 38 39 30 48Z" />
+                  <path d="M49 32 C46 21 51 10 62 5 C65 17 59 27 49 32Z" />
+                </g>
+              </svg>
+            </header>
+
+            <div class="menu-controls">
+              <nav class="menu-stack" aria-label="Main menu">
+                <button
+                  type="button"
+                  class="plank-btn plank-btn--play"
+                  id="play-btn"
+                  aria-haspopup="dialog"
+                  aria-controls="play-dialog"
+                >
+                  <svg class="plank-art" viewBox="0 0 440 108" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                      <linearGradient id="plank-play-wood" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ffe88f" />
+                        <stop offset="0.36" stop-color="#f8c158" />
+                        <stop offset="0.54" stop-color="#e39a34" />
+                        <stop offset="0.78" stop-color="#efa943" />
+                        <stop offset="1" stop-color="#c67b25" />
+                      </linearGradient>
+                    </defs>
+                    <rect class="plank-tab" x="4" y="34" width="46" height="40" rx="11" />
+                    <rect class="plank-tab" x="390" y="34" width="46" height="40" rx="11" />
+                    <path class="plank-depth" d="M28 23 Q74 14 130 20 Q194 27 246 19 Q308 12 370 20 Q410 18 426 29 Q436 43 430 57 Q434 72 421 81 Q398 88 366 82 Q300 89 230 83 Q164 92 100 84 Q64 87 36 80 Q18 70 21 54 Q14 37 28 23 Z" />
+                    <path class="plank-face" fill="url(#plank-play-wood)" d="M28 23 Q74 14 130 20 Q194 27 246 19 Q308 12 370 20 Q410 18 426 29 Q436 43 430 57 Q434 72 421 81 Q398 88 366 82 Q300 89 230 83 Q164 92 100 84 Q64 87 36 80 Q18 70 21 54 Q14 37 28 23 Z" />
+                    <path class="plank-shine" d="M48 31 Q92 24 140 28 M258 26 Q306 21 354 26" />
+                    <path class="plank-grain" d="M68 46 Q108 39 154 44 M270 68 Q316 73 370 66 M94 72 Q126 76 156 72" />
+                    <ellipse class="plank-knot" cx="332" cy="50" rx="7" ry="4.2" transform="rotate(-8 332 50)" />
+                    <path class="plank-crack" d="M398 38 l-7 9 5 7 -6 8 M50 68 l5 -6 -3 -6" />
+                  </svg>
+                  <span class="plank-btn__label" data-i18n="home.play">Play</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="plank-btn plank-btn--how"
+                  data-open-how
+                  aria-haspopup="dialog"
+                  aria-controls="how-dialog"
+                >
+                  <svg class="plank-art" viewBox="0 0 440 108" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                      <linearGradient id="plank-how-wood" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#dcf0a2" />
+                        <stop offset="0.36" stop-color="#a8d067" />
+                        <stop offset="0.54" stop-color="#82b04a" />
+                        <stop offset="0.78" stop-color="#8fbc52" />
+                        <stop offset="1" stop-color="#5f8f39" />
+                      </linearGradient>
+                    </defs>
+                    <rect class="plank-tab" x="4" y="34" width="46" height="40" rx="11" />
+                    <rect class="plank-tab" x="390" y="34" width="46" height="40" rx="11" />
+                    <path class="plank-depth" d="M32 22 Q78 16 126 20 Q190 26 244 20 Q306 14 366 21 Q408 18 424 30 Q434 42 428 57 Q432 70 420 80 Q398 88 364 82 Q296 89 228 83 Q164 91 102 84 Q64 87 38 80 Q20 70 23 54 Q16 38 32 22 Z" />
+                    <path class="plank-face" fill="url(#plank-how-wood)" d="M32 22 Q78 16 126 20 Q190 26 244 20 Q306 14 366 21 Q408 18 424 30 Q434 42 428 57 Q432 70 420 80 Q398 88 364 82 Q296 89 228 83 Q164 91 102 84 Q64 87 38 80 Q20 70 23 54 Q16 38 32 22 Z" />
+                    <path class="plank-shine" d="M52 30 Q96 23 144 27 M262 25 Q310 20 358 25" />
+                    <path class="plank-grain" d="M72 46 Q112 39 158 44 M274 67 Q320 72 368 65 M98 72 Q130 76 160 72" />
+                    <ellipse class="plank-knot" cx="328" cy="49" rx="7" ry="4.2" transform="rotate(-8 328 49)" />
+                    <path class="plank-crack" d="M398 38 l-7 9 5 7 -6 8 M52 67 l5 -6 -3 -6" />
+                  </svg>
+                  <span class="plank-btn__label" data-i18n="home.howToPlay">How to play</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="plank-btn plank-btn--demo"
+                  id="demo-run-btn"
+                  data-demo-run
+                  data-i18n-title="home.demoNotes"
+                  title="Try the demo notes"
+                >
+                  <svg class="plank-art" viewBox="0 0 440 108" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <defs>
+                      <linearGradient id="plank-demo-wood" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ece9dd" />
+                        <stop offset="0.36" stop-color="#d3cfc1" />
+                        <stop offset="0.54" stop-color="#b8b4a4" />
+                        <stop offset="0.78" stop-color="#c4c0b0" />
+                        <stop offset="1" stop-color="#96917f" />
+                      </linearGradient>
+                    </defs>
+                    <path class="plank-depth" d="M30 22 L150 17 L286 22 L408 16 L427 32 L433 52 L425 68 L430 85 L404 91 L266 88 L140 94 L54 89 L24 85 L14 68 L20 48 L11 30 Z" />
+                    <path class="plank-face" fill="url(#plank-demo-wood)" d="M30 22 L150 17 L286 22 L408 16 L427 32 L433 52 L425 68 L430 85 L404 91 L266 88 L140 94 L54 89 L24 85 L14 68 L20 48 L11 30 Z" />
+                    <path class="plank-shine" d="M70 29 L150 24 L230 29 M282 28 L336 24 L392 29" />
+                    <path class="plank-grain" d="M84 72 L138 68 L196 73 M292 73 L336 68 L378 71" />
+                    <ellipse class="plank-knot" cx="232" cy="56" rx="8" ry="4.4" transform="rotate(4 232 56)" />
+                    <path class="plank-crack" d="M60 42 l7 9 -4 8 M392 62 l-6 -8 4 -7" />
+                  </svg>
+                  <span class="plank-btn__label" data-i18n="home.demoRun">Demo run</span>
+                </button>
+              </nav>
+
+              <nav class="icon-dock" aria-label="Menu shortcuts">
+                <button type="button" class="stone-tile" id="share-btn" data-i18n-aria="home.share" data-i18n-title="home.share" aria-label="Share Study Dash" title="Share">
+                  <span class="stone-tile__face">
+                    <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M12 1.6 5.7 7.9l2.1 2.1 2.7-2.7V15h3V7.3l2.7 2.7 2.1-2.1z" />
+                      <path d="M4.2 11.6H1.6V21c0 .8.6 1.4 1.4 1.4h18c.8 0 1.4-.6 1.4-1.4v-9.4h-2.6v8H4.2z" />
+                    </svg>
+                  </span>
+                </button>
+
+                <button type="button" class="stone-tile" id="records-btn" aria-haspopup="dialog" aria-controls="records-dialog" data-i18n-aria="home.bestScore" data-i18n-title="home.bestScore" aria-label="Best score" title="Best score">
+                  <span class="stone-tile__face">
+                    <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z" />
+                    </svg>
+                  </span>
+                </button>
+
+                <button type="button" class="stone-tile" id="leaderboard-btn" aria-haspopup="dialog" aria-controls="leaderboard-dialog" data-i18n-aria="home.leaderboard" data-i18n-title="home.leaderboard" aria-label="Leaderboard" title="Leaderboard">
+                  <span class="stone-tile__face">
+                    <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M12 1.1l1.1 2.2 2.4.3-1.8 1.7.4 2.4L12 6.5 9.9 7.7l.4-2.4L8.5 3.6l2.4-.3z" />
+                      <path d="M2.2 14h5.6v7.6H2.2z" />
+                      <path d="M9.2 8.6h5.6v13H9.2z" />
+                      <path d="M16.2 11.2h5.6v10.4h-5.6z" />
+                      <path d="M1.4 20.6h21.2v2.2H1.4z" />
+                    </svg>
+                  </span>
+                </button>
+
+                <button type="button" class="stone-tile menu-settings" id="settings-btn" aria-haspopup="dialog" aria-controls="settings-dialog" data-i18n-aria="home.settings" data-i18n-title="home.settings" aria-label="Settings" title="Settings">
+                  <span class="stone-tile__face">
+                    <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+                    </svg>
+                    <span class="tile-state tile-state--on" aria-hidden="true"></span>
+                    <span class="tile-state tile-state--off" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M11 5 6 9H2v6h4l5 4V5z" />
+                        <path d="m16 9 6 6m0-6-6 6" />
+                      </svg>
+                    </span>
+                  </span>
+                </button>
+
+                <button type="button" class="stone-tile" id="dock-demo-btn" data-demo-run data-i18n-aria="home.demoNotes" data-i18n-title="home.demoNotes" aria-label="Try the demo notes" title="Try the demo notes">
+                  <span class="stone-tile__face">
+                    <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path fill-rule="evenodd" d="M12 1.6A10.4 10.4 0 1 0 12 22.4 10.4 10.4 0 0 0 12 1.6zm0 3.2a7.2 7.2 0 1 1 0 14.4 7.2 7.2 0 0 1 0-14.4z" />
+                      <path d="M17 7 14.3 14.3 7 17l2.7-7.3z" />
+                    </svg>
+                  </span>
+                </button>
+              </nav>
+            </div>
+          </main>
+        </div>
+
+        <div id="menu-toast" class="menu-toast" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <dialog id="play-dialog" class="game-dialog play-dialog" aria-labelledby="start-title">
+        <div class="dialog-card">
+          <div class="dialog-head">
+            <div class="dialog-top">
+              <button type="button" class="dialog-close" id="play-close" data-i18n-aria="play.close" aria-label="Close start a run">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+            <h2 id="start-title" data-i18n="play.title">Start a run</h2>
+          </div>
+          <div class="dialog-body">
+          <p class="dialog-sub" data-i18n="play.sub">Add your notes, pick a timer, then run and answer</p>
+
+          <form id="upload-form" novalidate>
+            <div class="field">
+              <span class="field-label"><span data-i18n="play.stepFile">Add your study file</span></span>
+              <label class="dropzone" id="dropzone" for="file-input" tabindex="0">
+                <input
+                  id="file-input"
+                  type="file"
+                  accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                  hidden
+                />
+                <span class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m17 8-5-5-5 5" />
+                    <path d="M12 3v12" />
+                  </svg>
+                </span>
+                <span class="dropzone-title" id="dropzone-title">Drop a PDF or PPTX here</span>
+                <span class="dropzone-hint" id="dropzone-hint">or click to browse · max 20 MB</span>
+                <span class="file-chip" id="file-chip" hidden>
+                  <span class="file-chip-icon" id="file-chip-icon">PDF</span>
+                  <span class="file-chip-name" id="file-chip-name"></span>
+                  <span class="file-chip-size" id="file-chip-size"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="field">
+              <span class="field-label" id="difficulty-label"><span data-i18n="play.stepTimer">Pick your timer</span></span>
+              <div class="difficulty" role="radiogroup" aria-labelledby="difficulty-label" id="difficulty-group">
+                <button type="button" class="diff-option" role="radio" aria-checked="false" data-difficulty="easy">
+                  <span class="diff-name" data-i18n="difficulty.easy">Easy</span>
+                  <span class="diff-time" data-i18n="play.perQuestion" data-i18n-args='{"s":20}'>20s per question</span>
+                </button>
+                <button type="button" class="diff-option" role="radio" aria-checked="true" data-difficulty="medium">
+                  <span class="diff-name" data-i18n="difficulty.medium">Medium</span>
+                  <span class="diff-time" data-i18n="play.perQuestion" data-i18n-args='{"s":14}'>14s per question</span>
+                </button>
+                <button type="button" class="diff-option" role="radio" aria-checked="false" data-difficulty="hard">
+                  <span class="diff-name" data-i18n="difficulty.hard">Hard</span>
+                  <span class="diff-time" data-i18n="play.perQuestion" data-i18n-args='{"s":9}'>9s per question</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+
+            <button type="submit" class="plank-submit" id="start-btn" disabled>
+              <span class="spinner" id="start-spinner" hidden aria-hidden="true"></span>
+              <span id="start-btn-label" data-i18n="play.build">Build my quiz</span>
+              <span class="btn-arrow" id="start-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+              </span>
+            </button>
+            <p class="form-note" data-i18n="play.note">Questions come from your file. A harder timer means less thinking time.</p>
+          </form>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="how-dialog" class="game-dialog menu-dialog how-dialog" aria-labelledby="how-title">
+        <div class="dialog-card how-card">
+          <div class="dialog-head">
+            <div class="dialog-top">
+              <button type="button" class="dialog-close" id="how-close" data-i18n-aria="common.close" aria-label="Close how to play">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+            <h2 id="how-title" data-i18n="how.title">Three lanes, one right answer</h2>
+          </div>
+          <div class="dialog-body">
+            <p class="how-intro" data-i18n="how.intro">Your file becomes a quiz. Run down the lanes and answer questions to stay alive.</p>
+
+          <div class="how-grid">
+            <article class="how-item">
+              <h3 data-i18n="how.item1Title">Dodge the lanes</h3>
+              <p data-i18n="how.item1Body">Jump road barricades, slide under hazard gantries, and switch lanes to miss city buses and delivery trucks. Collect gold stars for combos and extra points.</p>
+            </article>
+            <article class="how-item">
+              <h3 data-i18n="how.item2Title">Pass the quiz</h3>
+              <p data-i18n="how.item2Body">Questions pop up as you run. Pick the right answer before the timer runs out. The screen flashes red when time is low. A wrong answer ends the run.</p>
+            </article>
+            <article class="how-item">
+              <h3 data-i18n="how.item3Title">Crash and revive</h3>
+              <p data-i18n="how.item3Body">A crash opens a rescue question. Answer it right to get back in the run with a short shield.</p>
+            </article>
+          </div>
+
+          <div class="how-keys" aria-label="Controls">
+            <span><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd> <span data-i18n="how.move">Move</span></span>
+            <span><kbd>↑</kbd> or <kbd>Space</kbd> <span data-i18n="how.jump">Jump</span></span>
+            <span><kbd>↓</kbd> or <kbd>S</kbd> <span data-i18n="how.slide">Slide</span></span>
+            <span><kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> <span data-i18n="how.answer">Answer</span></span>
+          </div>
+          <p class="how-touch" data-i18n="how.touch">On a touch screen, swipe to move and tap an answer</p>
+
+            <button type="button" class="plank-submit how-done" id="how-done" data-i18n="how.done">Let's run</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="records-dialog" class="game-dialog menu-dialog records-dialog" aria-labelledby="records-title">
+        <div class="dialog-card records-card">
+          <div class="dialog-head">
+            <div class="dialog-top">
+              <button type="button" class="dialog-close" id="records-close" data-i18n-aria="common.close" aria-label="Close best score">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+            <h2 id="records-title" data-i18n="records.title">Best run</h2>
+          </div>
+          <div class="dialog-body">
+          <div class="record-plaque">
+            <span class="record-medal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.2l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.8 3.1 1.1-6.5L2.6 9l6.5-.9z" /></svg>
+            </span>
+            <span class="record-label" data-i18n="records.topScore">Top score</span>
+            <strong id="records-best-score">—</strong>
+          </div>
+          <p class="records-note" id="records-best-note">Finish a run to set your first score</p>
+          <button type="button" class="plank-submit" id="records-play-btn" data-i18n="common.play">Let's play</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="leaderboard-dialog" class="game-dialog menu-dialog leaderboard-dialog" aria-labelledby="leaderboard-title">
+        <div class="dialog-card leaderboard-card">
+          <div class="dialog-head">
+            <div class="dialog-top">
+              <button type="button" class="dialog-close" id="leaderboard-close" data-i18n-aria="common.close" aria-label="Close leaderboard">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+            <h2 id="leaderboard-title" data-i18n="leaderboard.title">Leaderboard</h2>
+          </div>
+          <div class="dialog-body">
+          <p class="leaderboard-sub" data-i18n="leaderboard.sub">Your best runs on this device</p>
+          <ol class="leaderboard-list" id="leaderboard-list"></ol>
+          <p class="leaderboard-empty" id="leaderboard-empty" data-i18n="leaderboard.empty">No runs yet. Play a quiz run to join the board.</p>
+          <button type="button" class="plank-submit" id="leaderboard-play-btn" data-i18n="common.play">Let's play</button>
+          </div>
+        </div>
+      </dialog>
+
+      <dialog id="settings-dialog" class="game-dialog menu-dialog settings-dialog" aria-labelledby="settings-title">
+        <div class="dialog-card settings-card">
+          <div class="dialog-head">
+            <div class="dialog-top">
+              <button type="button" class="dialog-close" id="settings-close" data-i18n-aria="common.close" aria-label="Close settings">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+              </button>
+            </div>
+            <h2 id="settings-title" data-i18n="settings.title">Settings</h2>
+          </div>
+          <div class="dialog-body">
+          <p class="dialog-sub" data-i18n="settings.sub">Language and sound for the game</p>
+
+          <div class="settings-list">
+            <section class="setting-row setting-row--language setting-row--stack" aria-labelledby="language-label">
+              <div class="setting-head">
+                <span class="setting-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z" />
+                  </svg>
+                </span>
+                <div>
+                  <strong id="language-label" data-i18n="settings.language">Language</strong>
+                  <small data-i18n="settings.languageHint">Used in menus and game text</small>
+                </div>
+              </div>
+              <div class="language-options" id="language-options" role="radiogroup" aria-labelledby="language-label">
+                <button type="button" class="language-option" role="radio" aria-checked="true" data-language="en">English</button>
+                <button type="button" class="language-option" role="radio" aria-checked="false" data-language="es">Español</button>
+                <button type="button" class="language-option" role="radio" aria-checked="false" data-language="fr">Français</button>
+              </div>
+            </section>
+
+            <section class="setting-row setting-row--music" aria-labelledby="music-label">
+              <div class="setting-head">
+                <span class="setting-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
+                  </svg>
+                </span>
+                <div>
+                  <strong id="music-label" data-i18n="settings.music">Music</strong>
+                  <small data-i18n="settings.musicHint">Background tune</small>
+                </div>
+              </div>
+              <button type="button" class="switch is-on" id="music-toggle" role="switch" aria-checked="true" aria-labelledby="music-label">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span class="switch-label" id="music-toggle-label">On</span>
+              </button>
+            </section>
+
+            <section class="setting-row setting-row--sfx" aria-labelledby="sfx-label">
+              <div class="setting-head">
+                <span class="setting-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.47 4.47 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z" />
+                  </svg>
+                </span>
+                <div>
+                  <strong id="sfx-label" data-i18n="settings.sfx">Sound effects</strong>
+                  <small data-i18n="settings.sfxHint">Jumps, stars, answers and crashes</small>
+                </div>
+              </div>
+              <button type="button" class="switch is-on" id="sfx-toggle" role="switch" aria-checked="true" aria-labelledby="sfx-label">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+                <span class="switch-label" id="sfx-toggle-label">On</span>
+              </button>
+            </section>
+          </div>
+
+          <p class="settings-foot" data-i18n="settings.foot">Saved automatically on this device</p>
+          <button type="button" class="plank-submit" id="settings-done" data-i18n="common.done">Done</button>
+          </div>
+        </div>
+      </dialog>
+
+      <section id="game-screen" class="screen game-screen" hidden>
+        <div id="game-container" class="game-container" aria-label="Three-lane runner game"></div>
+
+        <div class="hud" id="hud">
+          <div class="hud-pill hud-distance">
+            <span class="hud-label" data-i18n="hud.distance">Distance</span>
+            <span class="hud-value" id="hud-distance">0 m</span>
+          </div>
+          <div class="hud-pill hud-difficulty">
+            <span class="hud-value" id="hud-difficulty">Medium · 14s</span>
+          </div>
+          <div class="hud-pill hud-stars" title="Stars collected">
+            <svg class="hud-star" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17.1 6.3 20.2l1.2-6.4L2.7 9.3l6.5-.8z" fill="#ffc81e" stroke="#1f232b" stroke-width="2.2" stroke-linejoin="round" />
+            </svg>
+            <span class="hud-value" id="hud-stars">0</span>
+          </div>
+          <div class="hud-pill hud-score">
+            <span class="hud-label" data-i18n="hud.score">Score</span>
+            <span class="hud-value" id="hud-score">0</span>
+          </div>
+          <button type="button" class="hud-sound" id="sound-btn" aria-pressed="false" aria-label="Turn game sound off" title="Turn game sound off">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+              <path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4" />
+              <path class="sound-slash" d="M16 9l6 6m0-6-6 6" hidden />
+            </svg>
+          </button>
+          <button type="button" class="hud-exit" id="exit-btn" data-i18n="hud.exit">Exit</button>
+        </div>
+
+        <div class="combo-badge" id="combo-badge" hidden>
+          <span class="combo-x" id="combo-x">×2</span>
+          <span class="combo-word">Combo</span>
+        </div>
+        <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+
+        <div class="controls-hint" id="controls-hint">← → change lane · ↑ jump · ↓ slide</div>
+
+        <div id="quiz-layer" class="quiz-layer" hidden></div>
+        <div id="gameover-layer" class="quiz-layer" hidden></div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,798 @@
+{
+ "schema": "sound-effects-export/1",
+ "made_by": "sound-effects 0.5.2",
+ "target": "web",
+ "render": "render_3",
+ "title": "Study Dash - Paper Arcade",
+ "rate": 48000,
+ "formats": [
+  "wav"
+ ],
+ "level": {
+  "mode": "match",
+  "ceiling_dbtp": -1.0,
+  "target_lufs": -18.895643706044357,
+  "limited_by": "wrong_03",
+  "held": true,
+  "next": {
+   "sound": "wrong",
+   "rise_db": 0.5,
+   "then": "crash_02"
+  }
+ },
+ "files": 39,
+ "sounds": [
+  {
+   "id": "move",
+   "category": "impact",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -7.0,
+   "notes": "Lane change: a short, airy fwip. Heard often, so it stays soft and quiet.",
+   "files": [
+    {
+     "path": "sfx/move_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 7880,
+     "frames_added": 0,
+     "true_peak_dbtp": -12.291862279206175,
+     "loudness_lufs": -25.895640866500507,
+     "loudness_measure": "brief",
+     "bytes": 15804
+    },
+    {
+     "path": "sfx/move_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 7808,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.471396534976767,
+     "loudness_lufs": -25.895649131558866,
+     "loudness_measure": "brief",
+     "bytes": 15660
+    },
+    {
+     "path": "sfx/move_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 8434,
+     "frames_added": 0,
+     "true_peak_dbtp": -12.034650595855299,
+     "loudness_lufs": -25.895655776696312,
+     "loudness_measure": "brief",
+     "bytes": 16912
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "jump",
+   "category": "retro",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -2.0,
+   "notes": "Jump: a warm pulse sliding up, rounder than the default.",
+   "files": [
+    {
+     "path": "sfx/jump_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9101,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.425692040910246,
+     "loudness_lufs": -20.89564499329023,
+     "loudness_measure": "brief",
+     "bytes": 18246
+    },
+    {
+     "path": "sfx/jump_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9096,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.301049328959355,
+     "loudness_lufs": -20.895654231342295,
+     "loudness_measure": "brief",
+     "bytes": 18236
+    },
+    {
+     "path": "sfx/jump_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9203,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.520493005232729,
+     "loudness_lufs": -20.895651300099026,
+     "loudness_measure": "brief",
+     "bytes": 18450
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "slide",
+   "category": "foley",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -4.0,
+   "notes": "Slide: a fast falling air swish with a soft low drop under it.",
+   "files": [
+    {
+     "path": "sfx/slide_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 11878,
+     "frames_added": 0,
+     "true_peak_dbtp": -6.052663504565184,
+     "loudness_lufs": -22.89567782657218,
+     "loudness_measure": "brief",
+     "bytes": 23800
+    },
+    {
+     "path": "sfx/slide_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 10961,
+     "frames_added": 0,
+     "true_peak_dbtp": -5.7852150132383215,
+     "loudness_lufs": -22.895637723372467,
+     "loudness_measure": "brief",
+     "bytes": 21966
+    },
+    {
+     "path": "sfx/slide_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 10621,
+     "frames_added": 0,
+     "true_peak_dbtp": -5.07736649317541,
+     "loudness_lufs": -22.895634945606073,
+     "loudness_measure": "brief",
+     "bytes": 21286
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "crash",
+   "category": "impact",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": 2.0,
+   "notes": "Crash: a low falling thump, a short pink-noise crunch and a wooden knock. It lands with weight in the toy-arcade palette.",
+   "files": [
+    {
+     "path": "sfx/crash_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 14723,
+     "frames_added": 0,
+     "true_peak_dbtp": -2.6637748208091616,
+     "loudness_lufs": -16.895636893520386,
+     "loudness_measure": "brief",
+     "bytes": 29490
+    },
+    {
+     "path": "sfx/crash_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 13961,
+     "frames_added": 0,
+     "true_peak_dbtp": -1.0011376292160477,
+     "loudness_lufs": -16.894971567769034,
+     "loudness_measure": "brief",
+     "bytes": 27966
+    },
+    {
+     "path": "sfx/crash_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 14774,
+     "frames_added": 0,
+     "true_peak_dbtp": -2.574364402956812,
+     "loudness_lufs": -16.89564497772233,
+     "loudness_measure": "brief",
+     "bytes": 29592
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "quiz",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -4.0,
+   "notes": "Question appears: two bright bell notes rising a fifth (G5 to D6) to call attention over the music.",
+   "files": [
+    {
+     "path": "sfx/quiz_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 21035,
+     "frames_added": 0,
+     "true_peak_dbtp": -11.177757037116983,
+     "loudness_lufs": -22.895669517952882,
+     "loudness_measure": "brief",
+     "bytes": 42114
+    },
+    {
+     "path": "sfx/quiz_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 21561,
+     "frames_added": 0,
+     "true_peak_dbtp": -11.282152786795427,
+     "loudness_lufs": -22.895648044795813,
+     "loudness_measure": "brief",
+     "bytes": 43166
+    },
+    {
+     "path": "sfx/quiz_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 20312,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.92611698682186,
+     "loudness_lufs": -22.895617050759725,
+     "loudness_measure": "brief",
+     "bytes": 40668
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "tick",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -10.0,
+   "notes": "Last seconds of the question timer: a quiet, short tick.",
+   "files": [
+    {
+     "path": "sfx/tick_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 1752,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.342568289345911,
+     "loudness_lufs": -28.895589591011014,
+     "loudness_measure": "brief",
+     "bytes": 3548
+    },
+    {
+     "path": "sfx/tick_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 1687,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.169419029609028,
+     "loudness_lufs": -28.895574977212892,
+     "loudness_measure": "brief",
+     "bytes": 3418
+    },
+    {
+     "path": "sfx/tick_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 1814,
+     "frames_added": 0,
+     "true_peak_dbtp": -7.589433699302996,
+     "loudness_lufs": -28.895579102594493,
+     "loudness_measure": "brief",
+     "bytes": 3672
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "correct",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": 0.0,
+   "notes": "Correct answer: a short rising C major arpeggio with a warm chord that rings.",
+   "files": [
+    {
+     "path": "sfx/correct_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 48863,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.67970432810418,
+     "loudness_lufs": -18.895659257222412,
+     "loudness_measure": "brief",
+     "bytes": 97770
+    },
+    {
+     "path": "sfx/correct_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 48660,
+     "frames_added": 0,
+     "true_peak_dbtp": -9.234864376166032,
+     "loudness_lufs": -18.895631571546797,
+     "loudness_measure": "brief",
+     "bytes": 97364
+    },
+    {
+     "path": "sfx/correct_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 49024,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.941535544844335,
+     "loudness_lufs": -18.895640068078997,
+     "loudness_measure": "brief",
+     "bytes": 98092
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "wrong",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -1.0,
+   "notes": "Wrong answer or time out: two low, rough pulses.",
+   "files": [
+    {
+     "path": "sfx/wrong_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9613,
+     "frames_added": 0,
+     "true_peak_dbtp": -1.1302622655387429,
+     "loudness_lufs": -19.895639350266535,
+     "loudness_measure": "brief",
+     "bytes": 19270
+    },
+    {
+     "path": "sfx/wrong_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9435,
+     "frames_added": 0,
+     "true_peak_dbtp": -1.0875052496018243,
+     "loudness_lufs": -19.89565011081395,
+     "loudness_measure": "brief",
+     "bytes": 18914
+    },
+    {
+     "path": "sfx/wrong_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 9414,
+     "frames_added": 0,
+     "true_peak_dbtp": -1.0100198783611298,
+     "loudness_lufs": -19.895640753466342,
+     "loudness_measure": "brief",
+     "bytes": 18872
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "revive",
+   "category": "retro",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -2.0,
+   "notes": "Back in the run after a crash: a quick pentatonic chip run up an octave.",
+   "files": [
+    {
+     "path": "sfx/revive_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 27600,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.443458964678001,
+     "loudness_lufs": -20.895631555454255,
+     "loudness_measure": "brief",
+     "bytes": 55244
+    },
+    {
+     "path": "sfx/revive_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 28576,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.402675672561841,
+     "loudness_lufs": -20.895642957210757,
+     "loudness_measure": "brief",
+     "bytes": 57196
+    },
+    {
+     "path": "sfx/revive_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 27148,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.398166525593453,
+     "loudness_lufs": -20.895636342285087,
+     "loudness_measure": "brief",
+     "bytes": 54340
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "gameover",
+   "category": "retro",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": 0.0,
+   "notes": "Run over: three falling chip notes (E5, C5, G4) with a low triangle under the last note.",
+   "files": [
+    {
+     "path": "sfx/gameover_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 46464,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.261167376809748,
+     "loudness_lufs": -18.89564970371717,
+     "loudness_measure": "brief",
+     "bytes": 92972
+    },
+    {
+     "path": "sfx/gameover_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 46163,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.1811997044711,
+     "loudness_lufs": -18.89563551350719,
+     "loudness_measure": "brief",
+     "bytes": 92370
+    },
+    {
+     "path": "sfx/gameover_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 47424,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.29578980287306,
+     "loudness_lufs": -18.89564037726883,
+     "loudness_measure": "brief",
+     "bytes": 94892
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "star",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -6.0,
+   "notes": "Star pickup: one short, bright E6 bell-pluck. Heard very often in trails, so it stays soft; the game raises its pitch with the combo.",
+   "files": [
+    {
+     "path": "sfx/star_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 3208,
+     "frames_added": 0,
+     "true_peak_dbtp": -4.93319454360143,
+     "loudness_lufs": -24.895679326625768,
+     "loudness_measure": "brief",
+     "bytes": 6460
+    },
+    {
+     "path": "sfx/star_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 3084,
+     "frames_added": 0,
+     "true_peak_dbtp": -4.805490806951108,
+     "loudness_lufs": -24.895670461804063,
+     "loudness_measure": "brief",
+     "bytes": 6212
+    },
+    {
+     "path": "sfx/star_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 3016,
+     "frames_added": 0,
+     "true_peak_dbtp": -4.738939349954008,
+     "loudness_lufs": -24.895666046095155,
+     "loudness_measure": "brief",
+     "bytes": 6076
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "streak",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -3.0,
+   "notes": "Combo streak: two bell notes rising a fifth (C6 to G6), played when the combo reaches a new level.",
+   "files": [
+    {
+     "path": "sfx/streak_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 19890,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.840425808429075,
+     "loudness_lufs": -21.895656160378888,
+     "loudness_measure": "brief",
+     "bytes": 39824
+    },
+    {
+     "path": "sfx/streak_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 21069,
+     "frames_added": 0,
+     "true_peak_dbtp": -11.214455374168171,
+     "loudness_lufs": -21.89567728196251,
+     "loudness_measure": "brief",
+     "bytes": 42182
+    },
+    {
+     "path": "sfx/streak_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 20555,
+     "frames_added": 0,
+     "true_peak_dbtp": -10.910488814295347,
+     "loudness_lufs": -21.89563994496962,
+     "loudness_measure": "brief",
+     "bytes": 41154
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  },
+  {
+   "id": "milestone",
+   "category": "ui",
+   "use": "one_shot",
+   "channels": 1,
+   "trim_db": -2.0,
+   "notes": "Every 100 meters: a bright G major arpeggio with a warm chord that rings (higher than the correct-answer cue).",
+   "files": [
+    {
+     "path": "sfx/milestone_01.wav",
+     "variant": 1,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 46126,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.910310657861057,
+     "loudness_lufs": -20.895649985447267,
+     "loudness_measure": "brief",
+     "bytes": 92296
+    },
+    {
+     "path": "sfx/milestone_02.wav",
+     "variant": 2,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 46064,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.07230800517113,
+     "loudness_lufs": -20.895642449269783,
+     "loudness_measure": "brief",
+     "bytes": 92172
+    },
+    {
+     "path": "sfx/milestone_03.wav",
+     "variant": 3,
+     "format": "wav",
+     "bits": 16,
+     "channels": 1,
+     "loop": null,
+     "frames": 47002,
+     "frames_added": 0,
+     "true_peak_dbtp": -13.459120387233558,
+     "loudness_lufs": -20.895654645798903,
+     "loudness_measure": "brief",
+     "bytes": 94048
+    }
+   ],
+   "engine": {
+    "play": "decodeAudioData, then an AudioBufferSourceNode per play",
+    "sources": [
+     "mdn_buffer_source",
+     "mdn_codecs"
+    ]
+   }
+  }
+ ],
+ "flags": [],
+ "sources": {
+  "mdn_buffer_source": "MDN Web Docs: AudioBufferSourceNode.loop",
+  "mdn_codecs": "MDN Web Docs: Web audio codec guide"
+ }
+}
