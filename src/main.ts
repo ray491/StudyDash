@@ -12,11 +12,22 @@ import {
 import { getWorldAssets, type WorldAssets } from './game/polyhaven';
 import { avatarPortraitUrl } from './game/avatars';
 import {
+  CUSTOM_ACCESSORIES,
+  CUSTOM_JACKET_COLORS,
+  CUSTOM_SKIN_ID,
+  DEFAULT_CUSTOM_SKIN,
   DEFAULT_SKIN,
   SKINS,
+  buildCustomSkin,
   getSkin,
+  isCustomAccessory,
+  isCustomJacketColorId,
   isSkinId,
+  normalizeCustomSkin,
   skinPortraitSvg,
+  type CustomAccessory,
+  type CustomJacketColor,
+  type CustomSkinConfig,
   type SkinId,
 } from './game/skins';
 import { extractDocument } from './quiz/extract';
@@ -65,6 +76,8 @@ interface PlayerProfile {
   stars: number;
   ownedSkins: SkinId[];
   equippedSkin: SkinId;
+  /** Jacket color and accessory for the custom skin. */
+  customSkin: CustomSkinConfig;
   freeRunUnlocked: boolean;
   /** Best distance in a free run, in meters. */
   bestFreeDistance: number;
@@ -80,6 +93,7 @@ const SKIN_NAME_KEYS: Record<SkinId, TranslationKey> = {
   ember: 'skin.ember',
   blossom: 'skin.blossom',
   hops: 'skin.hops',
+  custom: 'skin.custom',
 };
 
 const SKIN_TAG_KEYS: Record<SkinId, TranslationKey> = {
@@ -92,7 +106,46 @@ const SKIN_TAG_KEYS: Record<SkinId, TranslationKey> = {
   ember: 'skin.emberTag',
   blossom: 'skin.blossomTag',
   hops: 'skin.hopsTag',
+  custom: 'skin.customTag',
 };
+
+function customColorName(color: CustomJacketColor): string {
+  switch (color.id) {
+    case 'teal':
+      return t('custom.colorTeal');
+    case 'yellow':
+      return t('custom.colorYellow');
+    case 'orange':
+      return t('custom.colorOrange');
+    case 'pink':
+      return t('custom.colorPink');
+    case 'purple':
+      return t('custom.colorPurple');
+    case 'midnight':
+      return t('custom.colorMidnight');
+    case 'green':
+      return t('custom.colorGreen');
+    case 'blue':
+      return t('custom.colorBlue');
+    default:
+      return color.id;
+  }
+}
+
+function customAccessoryName(accessory: CustomAccessory): string {
+  switch (accessory) {
+    case 'cap':
+      return t('custom.accCap');
+    case 'ears':
+      return t('custom.accEars');
+    case 'headphones':
+      return t('custom.accHeadphones');
+    case 'crown':
+      return t('custom.accCrown');
+    case 'halo':
+      return t('custom.accHalo');
+  }
+}
 
 const STAR_ICON_SVG = tablerIcon('filled/star', 'shop-star').replace(
   'fill="currentColor"',
@@ -136,6 +189,7 @@ const shopDialog = byId<HTMLDialogElement>('shop-dialog');
 const shopBtn = byId<HTMLButtonElement>('shop-btn');
 const shopCloseBtn = byId<HTMLButtonElement>('shop-close');
 const shopGrid = byId<HTMLElement>('shop-grid');
+const shopCustom = byId<HTMLElement>('shop-custom');
 const shopFree = byId<HTMLElement>('shop-free');
 const shopStars = byId<HTMLElement>('shop-stars');
 const shopNote = byId<HTMLElement>('shop-note');
@@ -569,8 +623,9 @@ function renderLeaderboard(): void {
 function loadProfile(): PlayerProfile {
   const fallback: PlayerProfile = {
     stars: 0,
-    ownedSkins: [DEFAULT_SKIN],
+    ownedSkins: [DEFAULT_SKIN, CUSTOM_SKIN_ID],
     equippedSkin: DEFAULT_SKIN,
+    customSkin: { ...DEFAULT_CUSTOM_SKIN },
     freeRunUnlocked: false,
     bestFreeDistance: 0,
   };
@@ -582,9 +637,10 @@ function loadProfile(): PlayerProfile {
     const stars =
       typeof parsed.stars === 'number' && Number.isFinite(parsed.stars) ? Math.max(0, Math.floor(parsed.stars)) : 0;
     const owned = Array.isArray(parsed.ownedSkins) ? parsed.ownedSkins.filter(isSkinId) : [];
-    const ownedSkins = Array.from(new Set<SkinId>([DEFAULT_SKIN, ...owned]));
+    const ownedSkins = Array.from(new Set<SkinId>([DEFAULT_SKIN, CUSTOM_SKIN_ID, ...owned]));
     const equippedSkin =
       isSkinId(parsed.equippedSkin) && ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : DEFAULT_SKIN;
+    const customSkin = normalizeCustomSkin(parsed.customSkin);
     const bestFreeDistance =
       typeof parsed.bestFreeDistance === 'number' && Number.isFinite(parsed.bestFreeDistance)
         ? Math.max(0, Math.floor(parsed.bestFreeDistance))
@@ -593,6 +649,7 @@ function loadProfile(): PlayerProfile {
       stars,
       ownedSkins,
       equippedSkin,
+      customSkin,
       freeRunUnlocked: parsed.freeRunUnlocked === true,
       bestFreeDistance,
     };
@@ -677,8 +734,71 @@ function renderFreeRunOffer(): void {
   shopFree.append(icon, body, actions);
 }
 
+function renderCustomStudio(): void {
+  const config = profile.customSkin;
+  const skin = buildCustomSkin(config);
+  const name = t('skin.custom');
+  const equipped = profile.equippedSkin === CUSTOM_SKIN_ID;
+  shopCustom.replaceChildren();
+  shopCustom.classList.toggle('is-equipped', equipped);
+
+  const portrait = el('div', 'shop-portrait');
+  portrait.innerHTML = skinPortraitSvg(skin);
+
+  const controls = el('div', 'shop-custom-controls');
+  controls.append(el('h4', 'shop-skin-name shop-custom-name', name), el('p', 'shop-skin-tag shop-custom-tag', t('skin.customTag')));
+
+  const colorGroup = el('div', 'shop-custom-group shop-custom-colors');
+  colorGroup.append(el('span', 'shop-custom-label', t('shop.customJacket')));
+  const swatches = el('div', 'shop-custom-swatches');
+  for (const color of CUSTOM_JACKET_COLORS) {
+    const swatch = el('button', 'shop-swatch');
+    swatch.type = 'button';
+    swatch.dataset.customColor = color.id;
+    swatch.style.background = color.jacket;
+    const label = customColorName(color);
+    swatch.setAttribute('aria-pressed', String(color.id === config.color));
+    swatch.setAttribute('aria-label', label);
+    swatch.title = label;
+    swatches.append(swatch);
+  }
+  colorGroup.append(swatches);
+
+  const accGroup = el('div', 'shop-custom-group shop-custom-accs');
+  accGroup.append(el('span', 'shop-custom-label', t('shop.customAccessory')));
+  const accOptions = el('div', 'shop-custom-accessories');
+  for (const accessory of CUSTOM_ACCESSORIES) {
+    const option = el('button', 'shop-acc-option', customAccessoryName(accessory));
+    option.type = 'button';
+    option.dataset.customAccessory = accessory;
+    option.setAttribute('aria-pressed', String(accessory === config.accessory));
+    accOptions.append(option);
+  }
+  accGroup.append(accOptions);
+
+  const footer = el('div', 'shop-skin-footer shop-custom-footer');
+  if (equipped) {
+    const status = el('span', 'shop-btn is-equipped shop-status', t('shop.equipped'));
+    status.tabIndex = -1;
+    status.dataset.skinStatus = CUSTOM_SKIN_ID;
+    status.setAttribute('aria-label', t('shop.equippedAria', { name }));
+    footer.append(status);
+  } else {
+    const button = el('button', 'shop-btn is-equip');
+    button.type = 'button';
+    button.dataset.shopAction = 'equip';
+    button.dataset.skin = CUSTOM_SKIN_ID;
+    button.textContent = t('shop.equip');
+    button.setAttribute('aria-label', t('shop.equipAria', { name }));
+    footer.append(button);
+  }
+
+  shopCustom.append(portrait, controls, colorGroup, accGroup, footer);
+}
+
 function renderShop(): void {
   shopStars.textContent = formatScore(profile.stars);
+  renderCustomStudio();
   shopGrid.replaceChildren();
   for (const skin of SKINS) {
     const owned = profile.ownedSkins.includes(skin.id);
@@ -1067,7 +1187,10 @@ function focusShopControl(action: 'buy' | 'equip' | 'unlock-free', skinId?: Skin
     shopFree.querySelector<HTMLElement>('[data-shop-action="start-free"]')?.focus();
     return;
   }
-  if (skinId) shopGrid.querySelector<HTMLElement>(`[data-skin-status="${skinId}"]`)?.focus({ preventScroll: true });
+  if (skinId) {
+    const container = skinId === CUSTOM_SKIN_ID ? shopCustom : shopGrid;
+    container.querySelector<HTMLElement>(`[data-skin-status="${skinId}"]`)?.focus({ preventScroll: true });
+  }
 }
 
 shopGrid.addEventListener('click', (event) => {
@@ -1101,6 +1224,44 @@ shopGrid.addEventListener('click', (event) => {
     showShopNote(t('toast.skinEquipped', { name: t(SKIN_NAME_KEYS[skinId]) }));
     focusShopControl('equip', skinId);
   }
+});
+function pickCustomSkin(next: Partial<CustomSkinConfig>): void {
+  profile.customSkin = normalizeCustomSkin({ ...profile.customSkin, ...next });
+  saveProfile();
+  renderShop();
+  audio.unlock();
+  audio.play('move', { pitch: 1.08, volume: 0.6 });
+}
+
+shopCustom.addEventListener('click', (event) => {
+  const target = event.target as HTMLElement;
+  const swatch = target.closest<HTMLButtonElement>('[data-custom-color]');
+  if (swatch) {
+    const colorId = swatch.dataset.customColor;
+    if (!isCustomJacketColorId(colorId) || profile.customSkin.color === colorId) return;
+    pickCustomSkin({ color: colorId });
+    shopCustom.querySelector<HTMLElement>(`[data-custom-color="${colorId}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  const accessoryButton = target.closest<HTMLButtonElement>('[data-custom-accessory]');
+  if (accessoryButton) {
+    const accessory = accessoryButton.dataset.customAccessory;
+    if (!isCustomAccessory(accessory) || profile.customSkin.accessory === accessory) return;
+    pickCustomSkin({ accessory });
+    shopCustom.querySelector<HTMLElement>(`[data-custom-accessory="${accessory}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  const actionButton = target.closest<HTMLButtonElement>('[data-shop-action]');
+  if (!actionButton || actionButton.disabled) return;
+  if (actionButton.dataset.shopAction !== 'equip' || actionButton.dataset.skin !== CUSTOM_SKIN_ID) return;
+  if (profile.equippedSkin === CUSTOM_SKIN_ID) return;
+  profile.equippedSkin = CUSTOM_SKIN_ID;
+  saveProfile();
+  renderShop();
+  audio.unlock();
+  audio.play('move', { pitch: 1.15 });
+  showShopNote(t('toast.skinEquipped', { name: t(SKIN_NAME_KEYS[CUSTOM_SKIN_ID]) }));
+  focusShopControl('equip', CUSTOM_SKIN_ID);
 });
 shopFree.addEventListener('click', (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-shop-action]');
@@ -1214,7 +1375,7 @@ function startGame(source: 'ai' | 'local' | 'free', assets: WorldAssets | null):
         },
       },
       assets,
-      { skin: profile.equippedSkin, freeRun },
+      { skin: profile.equippedSkin, customSkin: profile.customSkin, freeRun },
     );
   } catch (error) {
     audio.stopMusic();

@@ -11,9 +11,10 @@ export type SkinId =
   | 'comet'
   | 'ember'
   | 'blossom'
-  | 'hops';
+  | 'hops'
+  | 'custom';
 
-export const ACCESSORY_KINDS = ['cap', 'ears', 'headphones', 'crown', 'bubble', 'knight', 'petals', 'bunny'] as const;
+export const ACCESSORY_KINDS = ['cap', 'ears', 'headphones', 'crown', 'bubble', 'knight', 'petals', 'bunny', 'halo'] as const;
 export type AccessoryKind = 'none' | (typeof ACCESSORY_KINDS)[number];
 
 export const EXTRA_KINDS = ['cape', 'scepter', 'shield', 'sword', 'wings', 'tail', 'scarf'] as const;
@@ -60,6 +61,92 @@ export interface SkinDef {
 }
 
 export const DEFAULT_SKIN: SkinId = 'classic';
+
+/** The one custom skin players build in the star shop. */
+export const CUSTOM_SKIN_ID: SkinId = 'custom';
+
+export type CustomAccessory = 'cap' | 'ears' | 'headphones' | 'crown' | 'halo';
+
+export const CUSTOM_ACCESSORIES: readonly CustomAccessory[] = ['cap', 'ears', 'headphones', 'crown', 'halo'];
+
+export interface CustomJacketColor {
+  id: string;
+  jacket: string;
+  jacketDark: string;
+  backdrop: string;
+  backdropDot: string;
+}
+
+export const CUSTOM_JACKET_COLORS: readonly CustomJacketColor[] = [
+  { id: 'teal', jacket: '#0f9fb2', jacketDark: '#0b7f90', backdrop: '#c8f2ef', backdropDot: '#a3e2dd' },
+  { id: 'yellow', jacket: '#ffc21a', jacketDark: '#e09a14', backdrop: '#fff1b8', backdropDot: '#ffe07a' },
+  { id: 'orange', jacket: '#ff7a1f', jacketDark: '#d9580f', backdrop: '#ffe3c8', backdropDot: '#ffc999' },
+  { id: 'pink', jacket: '#ff4f8f', jacketDark: '#d93c72', backdrop: '#ffe0ed', backdropDot: '#ffc0dc' },
+  { id: 'purple', jacket: '#6d3bd1', jacketDark: '#5129a6', backdrop: '#e9ddff', backdropDot: '#d3bdff' },
+  { id: 'midnight', jacket: '#232a55', jacketDark: '#161b3a', backdrop: '#d3ddff', backdropDot: '#b3c8ff' },
+  { id: 'green', jacket: '#4ecb8b', jacketDark: '#2e9e69', backdrop: '#d9f7e4', backdropDot: '#b4ecc9' },
+  { id: 'blue', jacket: '#2b7fff', jacketDark: '#1f5cc4', backdrop: '#d6e8ff', backdropDot: '#b0d2ff' },
+];
+
+const CUSTOM_ACCESSORY_COLORS: Record<CustomAccessory, { main: string; alt: string }> = {
+  cap: { main: '#2b7fff', alt: '#fff6e6' },
+  ears: { main: '#ff4f8f', alt: '#ffe3ec' },
+  headphones: { main: '#17d6e9', alt: '#ff4d8d' },
+  crown: { main: '#ffc81e', alt: '#ff4d6d' },
+  halo: { main: '#ffc81e', alt: '#fff3b0' },
+};
+
+export interface CustomSkinConfig {
+  color: string;
+  accessory: CustomAccessory;
+}
+
+export const DEFAULT_CUSTOM_SKIN: CustomSkinConfig = { color: 'teal', accessory: 'cap' };
+
+export function isCustomJacketColorId(value: unknown): value is string {
+  return typeof value === 'string' && CUSTOM_JACKET_COLORS.some((color) => color.id === value);
+}
+
+export function isCustomAccessory(value: unknown): value is CustomAccessory {
+  return typeof value === 'string' && (CUSTOM_ACCESSORIES as readonly string[]).includes(value);
+}
+
+export function normalizeCustomSkin(value: unknown): CustomSkinConfig {
+  const raw = (value && typeof value === 'object' ? value : {}) as Partial<CustomSkinConfig>;
+  return {
+    color: isCustomJacketColorId(raw.color) ? raw.color : DEFAULT_CUSTOM_SKIN.color,
+    accessory: isCustomAccessory(raw.accessory) ? raw.accessory : DEFAULT_CUSTOM_SKIN.accessory,
+  };
+}
+
+export function buildCustomSkin(config: CustomSkinConfig): SkinDef {
+  const jacket = CUSTOM_JACKET_COLORS.find((color) => color.id === config.color) ?? CUSTOM_JACKET_COLORS[0];
+  const accessory = isCustomAccessory(config.accessory) ? config.accessory : DEFAULT_CUSTOM_SKIN.accessory;
+  const acc = CUSTOM_ACCESSORY_COLORS[accessory];
+  return {
+    id: 'custom',
+    price: 0,
+    accessory,
+    colors: {
+      skin: '#f2b78d',
+      jacket: jacket.jacket,
+      jacketDark: jacket.jacketDark,
+      sleeve: '#fff6e6',
+      shoes: '#fff6e6',
+      sole: '#fffdf8',
+      accent: '#ff7a1f',
+      accentDark: '#d9580f',
+      pants: '#27354b',
+      pantsLight: '#30425d',
+      strip: '#ffc81e',
+      hair: '#4a2c1a',
+      accessory: acc.main,
+      accessoryAlt: acc.alt,
+    },
+    backdrop: jacket.backdrop,
+    backdropDot: jacket.backdropDot,
+  };
+}
 
 export const SKINS: readonly SkinDef[] = [
   {
@@ -285,10 +372,11 @@ export const SKINS: readonly SkinDef[] = [
 ];
 
 export function isSkinId(value: unknown): value is SkinId {
-  return typeof value === 'string' && SKINS.some((skin) => skin.id === value);
+  return value === CUSTOM_SKIN_ID || (typeof value === 'string' && SKINS.some((skin) => skin.id === value));
 }
 
-export function getSkin(id: SkinId): SkinDef {
+export function getSkin(id: SkinId, custom: CustomSkinConfig = DEFAULT_CUSTOM_SKIN): SkinDef {
+  if (id === CUSTOM_SKIN_ID) return buildCustomSkin(custom);
   return SKINS.find((skin) => skin.id === id) ?? SKINS[0];
 }
 

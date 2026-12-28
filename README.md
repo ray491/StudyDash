@@ -27,6 +27,7 @@ Upload a PDF or PowerPoint file, and Study Dash builds quiz questions from it. T
 - **Score.** Your score is your star points plus 100 for each correct answer.
 - **Star bank and shop.** Every star you collect goes into your star bank. Spend stars in the **Star shop** (the pink bag tile, or the star counter in the corner) on runner skins and on the Free run pass.
 - **Runner skins.** Nine characters for the runner: Classic (free), Bumblebee, Pink Fox, Neon Robot, Pig Lord, Cosmonaut, Knight, Fawn Fairy, and Rabbit Wizard. Classic is the built-in runner. The other eight are rigged CC0 avatars from mint.gg that play their own run and jump motions. Owned skins can be swapped any time.
+- **Custom skin.** The shop also has a builder for one custom skin. Pick one of eight jacket colors and one accessory (cap, ears, headphones, crown, or halo). The choice is saved in the profile and can be equipped like any other skin.
 - **Free run.** Unlock it once with stars, then run with no quiz questions. A crash ends the run. Free runs keep their own best distance and stay off the quiz leaderboard.
 - **Demo run.** No file ready? Use the included `demo-notes.pdf` sample ("Space Basics: A Study Guide").
 - **Runs and records.** Your best score and top 8 runs stay in your browser on this device.
@@ -117,7 +118,7 @@ src/
     RunnerGame.ts          Three.js three-lane runner, physics, obstacles, and power-ups
     powerups.ts            Power-up token art, effects, and timings
     spectators.ts          Sideline crowd that cheers for the runner
-    skins.ts               Runner skins: colors, accessories, and shop portraits
+    skins.ts               Runner skins: colors, accessories, custom skin builder, and shop portraits
     avatars.ts             Loader and animation player for the CC0 runner avatars
     buildings.ts           Buildings along the track
     polyhaven.ts           Loader for the CC0 3D assets
