@@ -1,4 +1,4 @@
-/** Runner characters sold in the star shop. Colors feed both the 3D avatar and the shop portraits. */
+/** Runner characters sold in the star shop. Classic is the built-in 3D runner; the other skins use CC0 avatars from mint.gg. */
 
 import { renderSkinPortrait } from './skinPortraits';
 
@@ -49,6 +49,8 @@ export interface SkinDef {
   id: SkinId;
   /** Price in stars. 0 means the character is owned from the start. */
   price: number;
+  /** CC0 avatar slug from mint.gg. Files live in public/models/avatars. */
+  model?: string;
   accessory: AccessoryKind;
   /** Extra costume pieces drawn on the 3D runner. */
   extras?: readonly ExtraKind[];
@@ -173,6 +175,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'sunny',
     price: 25,
+    model: 'bumblebee',
     accessory: 'cap',
     colors: {
       skin: '#f6c39a',
@@ -196,6 +199,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'berry',
     price: 50,
+    model: 'pink-fox',
     accessory: 'ears',
     colors: {
       skin: '#f6c39a',
@@ -219,6 +223,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'midnight',
     price: 80,
+    model: 'neon-robot',
     accessory: 'headphones',
     extras: ['scarf'],
     colors: {
@@ -243,6 +248,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'royal',
     price: 110,
+    model: 'pig-lord',
     accessory: 'crown',
     extras: ['cape', 'scepter'],
     colors: {
@@ -267,6 +273,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'comet',
     price: 150,
+    model: 'cosmonaut',
     accessory: 'bubble',
     colors: {
       skin: '#cfe6f7',
@@ -290,6 +297,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'ember',
     price: 200,
+    model: 'knight',
     accessory: 'knight',
     extras: ['shield', 'sword'],
     colors: {
@@ -314,6 +322,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'blossom',
     price: 260,
+    model: 'fawn-fairy',
     accessory: 'petals',
     extras: ['wings'],
     colors: {
@@ -338,6 +347,7 @@ export const SKINS: readonly SkinDef[] = [
   {
     id: 'hops',
     price: 320,
+    model: 'rabbit-wizard',
     accessory: 'bunny',
     extras: ['tail'],
     colors: {

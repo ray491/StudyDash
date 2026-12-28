@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import type { QuizTrigger } from '../types';
 import { audio } from '../audio/AudioEngine';
 import type { WorldAssets } from './polyhaven';
+import { createAvatarModel, type AvatarModel } from './avatars';
 import { createBuildingTemplates } from './buildings';
 import { SidelineCrowd } from './spectators';
 import {
@@ -361,6 +362,9 @@ export class RunnerGame {
   private playerVX = 0;
   private heavyRumble = 0;
   private baseFov = 56;
+  private avatarModel: AvatarModel | null = null;
+  private avatarRequest = 0;
+  private disposed = false;
 
   constructor(
     container: HTMLElement,
@@ -630,9 +634,11 @@ export class RunnerGame {
     this.particles = createParticleSystem(PARTICLE_COUNT, this.glowTexture, this.disposables);
     this.scene.add(this.particles.points);
 
+    const skin = getSkin(options?.skin ?? DEFAULT_SKIN, options?.customSkin);
     this.playerParts = buildPlayer(this.disposables);
-    applySkinToPlayer(this.playerParts, getSkin(options?.skin ?? DEFAULT_SKIN, options?.customSkin));
+    applySkinToPlayer(this.playerParts, skin);
     this.scene.add(this.playerParts.avatar);
+    if (skin.model) void this.swapToAvatarModel(skin.model);
 
     const playerShadow = new THREE.Mesh(this.obstacleShadowGeo, this.groundShadowMat);
     playerShadow.rotation.x = -Math.PI / 2;
@@ -790,6 +796,20 @@ export class RunnerGame {
     this.callbacks.onHud(this.snapshot());
   }
 
+  /** Replace the built-in runner with the skin's CC0 avatar model. Falls back to the built-in runner on error. */
+  private async swapToAvatarModel(slug: string): Promise<void> {
+    const request = ++this.avatarRequest;
+    const model = await createAvatarModel(slug);
+    if (request !== this.avatarRequest || this.disposed) {
+      model?.dispose();
+      return;
+    }
+    if (!model) return;
+    this.avatarModel = model;
+    this.playerParts.rig.visible = false;
+    this.playerParts.avatar.add(model.holder);
+  }
+
   private resetPlayerPose(): void {
     const p = this.playerParts;
     p.rig.position.set(0, 0, 0);
@@ -865,6 +885,10 @@ export class RunnerGame {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.avatarRequest++;
+    this.avatarModel?.dispose();
+    this.avatarModel = null;
     cancelAnimationFrame(this.raf);
     audio.setRumble(0);
     window.removeEventListener('resize', this.onResize);
@@ -1182,6 +1206,8 @@ export class RunnerGame {
     p.elbowR.rotation.x = THREE.MathUtils.damp(p.elbowR.rotation.x, elbowR, jointLambda, dt);
     ponytail.rotation.x = THREE.MathUtils.damp(ponytail.rotation.x, ponyX, 12, dt);
     ponytail.rotation.z = THREE.MathUtils.damp(ponytail.rotation.z, ponyZ, 10, dt);
+
+    this.avatarModel?.update(dt, this.grounded, this.sliding, speedNorm);
 
     avatar.position.set(this.playerX, this.playerY, 0);
     avatar.rotation.x = THREE.MathUtils.damp(avatar.rotation.x, 0, 16, dt);

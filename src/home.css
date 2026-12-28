@@ -2057,10 +2057,15 @@
   aspect-ratio: 1;
 }
 
-.shop-portrait svg {
+.shop-portrait svg,
+.shop-portrait img {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.shop-portrait img {
+  object-fit: contain;
 }
 
 .shop-skin-info {

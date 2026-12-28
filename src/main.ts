@@ -10,6 +10,7 @@ import {
   type StarPickup,
 } from './game/RunnerGame';
 import { getWorldAssets, type WorldAssets } from './game/polyhaven';
+import { avatarPortraitUrl } from './game/avatars';
 import {
   CUSTOM_ACCESSORIES,
   CUSTOM_JACKET_COLORS,
@@ -807,7 +808,16 @@ function renderShop(): void {
 
     const card = el('article', `shop-skin${equipped ? ' is-equipped' : ''}`);
     const portrait = el('div', 'shop-portrait');
-    portrait.innerHTML = skinPortraitSvg(skin);
+    if (skin.model) {
+      const img = el('img');
+      img.src = avatarPortraitUrl(skin.model);
+      img.alt = '';
+      img.loading = 'lazy';
+      img.draggable = false;
+      portrait.append(img);
+    } else {
+      portrait.innerHTML = skinPortraitSvg(skin);
+    }
     const info = el('div', 'shop-skin-info');
     info.append(el('h4', 'shop-skin-name', name), el('p', 'shop-skin-tag', t(SKIN_TAG_KEYS[skin.id])));
 
