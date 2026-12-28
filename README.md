@@ -26,7 +26,7 @@ Upload a PDF or PowerPoint file, and Study Dash builds quiz questions from it. T
 - **Sideline fans.** Friends stand on the grass beside the track with pompoms and signs. They turn to follow the runner, hop and wave as the runner passes, and cheer louder with confetti after combos, milestones, power-ups, and correct answers.
 - **Score.** Your score is your star points plus 100 for each correct answer.
 - **Star bank and shop.** Every star you collect goes into your star bank. Spend stars in the **Star shop** (the pink bag tile, or the star counter in the corner) on runner skins and on the Free run pass.
-- **Runner skins.** Nine character looks for the runner: Classic (free), Sunny, Berry, Midnight, Royal, Comet, Ember, Blossom, and Hops. Each skin changes the runner's colors and adds its own costume: a star cap, cat ears and shades, neon headphones and a ninja mask, a crown and cape, a bubble space helmet, a knight helmet with shield and sword, petal wings, or bunny ears and a carrot. Owned skins can be swapped any time.
+- **Runner skins.** Nine characters for the runner: Classic (free), Bumblebee, Pink Fox, Neon Robot, Pig Lord, Cosmonaut, Knight, Fawn Fairy, and Rabbit Wizard. Classic is the built-in runner. The other eight are rigged CC0 avatars from mint.gg that play their own run and jump motions. Owned skins can be swapped any time.
 - **Free run.** Unlock it once with stars, then run with no quiz questions. A crash ends the run. Free runs keep their own best distance and stay off the quiz leaderboard.
 - **Demo run.** No file ready? Use the included `demo-notes.pdf` sample ("Space Basics: A Study Guide").
 - **Runs and records.** Your best score and top 8 runs stay in your browser on this device.
@@ -118,6 +118,7 @@ src/
     powerups.ts            Power-up token art, effects, and timings
     spectators.ts          Sideline crowd that cheers for the runner
     skins.ts               Runner skins: colors, accessories, and shop portraits
+    avatars.ts             Loader and animation player for the CC0 runner avatars
     buildings.ts           Buildings along the track
     polyhaven.ts           Loader for the CC0 3D assets
   ui/
@@ -131,6 +132,7 @@ public/
   fonts/                   Luckiest Guy and Nunito font files
   images/                  Cove backgrounds and plank button art
   models/cc0/              Bus, delivery truck, road barrier (CC0)
+  models/avatars/          Runner avatar GLB files and PNG portraits (CC0)
   polyhaven/               Poly Haven models, textures, and sky (CC0)
   mascot.webp              Game mascot
   plank-button.svg         Shared wood plank button art
@@ -143,6 +145,7 @@ vite.config.ts             Vite config and the Gemini /api/questions route
 
 - **Poly Haven** — school chair, bookshelf, wet floor sign, bench, gym floor texture, and sky HDR, all CC0. See [`public/polyhaven/CREDITS.md`](public/polyhaven/CREDITS.md).
 - **Grab3D** — city bus, delivery truck, and road barrier models, all CC0. See [`public/models/cc0/CREDITS.md`](public/models/cc0/CREDITS.md).
+- **mint.gg** — runner avatars from the 100 CC0 avatars page (100Avatars by Polygonal Mind; motions by Mesh2Motion), all CC0. See [`public/models/avatars/CREDITS.md`](public/models/avatars/CREDITS.md).
 - **Fonts** — Luckiest Guy and Nunito from Google Fonts.
 - **Music and sound effects** — made for this project. Sound effect recipes are in [`audio-src/study-dash.json`](audio-src/study-dash.json); the rendered files are in `public/audio/`.
 - **Demo notes** — `public/demo-notes.pdf`, written for this project.
