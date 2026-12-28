@@ -5,7 +5,16 @@ import { audio } from '../audio/AudioEngine';
 import type { WorldAssets } from './polyhaven';
 import { createBuildingTemplates } from './buildings';
 import { SidelineCrowd } from './spectators';
-import { ACCESSORY_KINDS, DEFAULT_SKIN, EXTRA_KINDS, getSkin, type ExtraKind, type SkinDef, type SkinId } from './skins';
+import {
+  ACCESSORY_KINDS,
+  DEFAULT_SKIN,
+  EXTRA_KINDS,
+  getSkin,
+  type CustomSkinConfig,
+  type ExtraKind,
+  type SkinDef,
+  type SkinId,
+} from './skins';
 import {
   POWERUP_BADGE_SIZE,
   POWERUP_BURST,
@@ -63,6 +72,8 @@ export interface RunnerCallbacks {
 export interface RunnerOptions {
   /** Runner skin from the star shop. */
   skin?: SkinId;
+  /** Jacket color and accessory for the custom skin. */
+  customSkin?: CustomSkinConfig;
   /** Free run: no quiz questions, and a crash ends the run. */
   freeRun?: boolean;
 }
@@ -620,7 +631,7 @@ export class RunnerGame {
     this.scene.add(this.particles.points);
 
     this.playerParts = buildPlayer(this.disposables);
-    applySkinToPlayer(this.playerParts, getSkin(options?.skin ?? DEFAULT_SKIN));
+    applySkinToPlayer(this.playerParts, getSkin(options?.skin ?? DEFAULT_SKIN, options?.customSkin));
     this.scene.add(this.playerParts.avatar);
 
     const playerShadow = new THREE.Mesh(this.obstacleShadowGeo, this.groundShadowMat);
@@ -2884,6 +2895,19 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
   bunny.visible = false;
   head.add(bunny);
 
+  // Floating golden halo (custom skin accessory).
+  const halo = new THREE.Group();
+  const haloRing = new THREE.Mesh(geo(new THREE.TorusGeometry(0.175, 0.032, 10, 28)), accessoryMats.main);
+  haloRing.rotation.x = Math.PI / 2;
+  const haloGlow = new THREE.Mesh(geo(new THREE.TorusGeometry(0.175, 0.05, 8, 28)), accessoryMats.alt);
+  haloGlow.rotation.x = Math.PI / 2;
+  haloGlow.scale.set(1.04, 1.04, 0.45);
+  halo.add(haloGlow, haloRing);
+  halo.position.set(0, 0.58, 0.02);
+  halo.rotation.z = 0.08;
+  halo.visible = false;
+  head.add(halo);
+
   // ---- Costume extras: cape, scepter, shield, sword, wings, tail, scarf ----
   const extraMats = {
     wings: new THREE.MeshStandardMaterial({
@@ -3013,7 +3037,7 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
       strip: materials.yellow,
       hair: materials.hair,
     },
-    accessories: { cap, ears, headphones, crown, bubble, knight, petals, bunny },
+    accessories: { cap, ears, headphones, crown, bubble, knight, petals, bunny, halo },
     accessoryMats,
     extras,
     extraMats,

@@ -1,6 +1,6 @@
 /** Hand-drawn chibi portraits for the shop character roster. */
 
-import type { SkinColors, SkinDef, SkinId } from './skins';
+import type { AccessoryKind, SkinColors, SkinDef, SkinId } from './skins';
 
 const INK = '#241a16';
 const OUT = `stroke="${INK}" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"`;
@@ -481,6 +481,73 @@ const drawBlossom: Drawer = (skin) => {
   return out.join('');
 };
 
+function customAccessory(c: SkinColors, accessory: AccessoryKind): string {
+  const out: string[] = [];
+  if (accessory === 'cap') {
+    out.push(`<path d="M38 37.5 C38.5 23 48 14 60 14 C72 14 81.5 23 82 37.5 Z" fill="${c.accessory}" ${OUT}/>`);
+    out.push(`<path d="M39 35 Q60 29 81 35 C87.5 36 91 39.2 90.5 42.6 C84.5 41.2 73 39 60 39 C47 39 35.5 41.2 29.5 42.6 C29 39.2 32.5 36 39 35 Z" fill="${c.accessoryAlt}" ${OUT}/>`);
+    out.push(`<circle cx="60" cy="14.5" r="3.4" fill="${c.accessoryAlt}" ${OUT_S}/>`);
+    out.push(star(60, 27.5, 5.2, 2.3, c.strip));
+  } else if (accessory === 'ears') {
+    out.push(`<path d="M40.5 30 L43 10.5 L57 22.5 Z" fill="${c.accessory}" ${OUT}/>`);
+    out.push(`<path d="M79.5 30 L77 10.5 L63 22.5 Z" fill="${c.accessory}" ${OUT}/>`);
+    out.push(`<path d="M44.8 25.5 L45.8 16.5 L52.5 22.5 Z" fill="${c.accessoryAlt}"/>`);
+    out.push(`<path d="M75.2 25.5 L74.2 16.5 L67.5 22.5 Z" fill="${c.accessoryAlt}"/>`);
+    out.push(star(50.5, 31, 6.2, 2.9, c.strip), star(69.5, 31, 6.2, 2.9, c.strip));
+    out.push(`<path d="M56.4 30.5 Q60 28.6 63.6 30.5" fill="none" stroke="${c.accessoryAlt}" stroke-width="2.4" stroke-linecap="round"/>`);
+  } else if (accessory === 'headphones') {
+    out.push(`<path d="M34.8 43 C34.8 16 85.2 16 85.2 43" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>`);
+    out.push(`<path d="M34.8 43 C34.8 16 85.2 16 85.2 43" fill="none" stroke="${c.accessory}" stroke-width="5.2" stroke-linecap="round"/>`);
+    out.push(`<rect x="29.5" y="40" width="13" height="19" rx="6" fill="${c.accessory}" ${OUT}/>`);
+    out.push(`<rect x="77.5" y="40" width="13" height="19" rx="6" fill="${c.accessory}" ${OUT}/>`);
+    out.push(`<rect x="33.2" y="44" width="5.6" height="11" rx="2.8" fill="${c.accessoryAlt}"/>`);
+    out.push(`<rect x="81.2" y="44" width="5.6" height="11" rx="2.8" fill="${c.accessoryAlt}"/>`);
+  } else if (accessory === 'crown') {
+    out.push(
+      `<g transform="rotate(-6 60 26)">` +
+        `<path d="M42 31 L40 13 L50 21 L60 8 L70 21 L80 13 L78 31 Z" fill="${c.accessory}" ${OUT}/>` +
+        `<path d="M43.5 28.5 Q60 24.5 76.5 28.5" fill="none" stroke="${c.accessoryAlt}" stroke-width="2.4" stroke-linecap="round"/>` +
+        `<circle cx="60" cy="26.2" r="3.1" fill="${c.accessoryAlt}" ${OUT_S}/>` +
+        `<circle cx="49.4" cy="26.4" r="2.3" fill="${c.accessoryAlt}" ${OUT_S}/>` +
+        `<circle cx="70.6" cy="26.4" r="2.3" fill="${c.accessoryAlt}" ${OUT_S}/>` +
+        `<circle cx="60" cy="9.5" r="2.4" fill="${c.strip}" ${OUT_S}/>` +
+        `</g>`,
+    );
+  } else if (accessory === 'halo') {
+    out.push(`<ellipse cx="60" cy="10.5" rx="18" ry="6" fill="none" stroke="${INK}" stroke-width="7.2"/>`);
+    out.push(`<ellipse cx="60" cy="10.5" rx="18" ry="6" fill="none" stroke="${c.accessory}" stroke-width="4.2"/>`);
+    out.push(`<ellipse cx="60" cy="10.5" rx="18" ry="6" fill="none" stroke="${c.accessoryAlt}" stroke-width="1.6" opacity="0.9"/>`);
+    out.push(sparkle(40, 8, 2.8, c.accessoryAlt), sparkle(80, 13, 2.4, c.accessoryAlt));
+  }
+  return out.join('');
+}
+
+const drawCustom: Drawer = (skin) => {
+  const c = skin.colors;
+  const out: string[] = [];
+  out.push(`<path d="M8 34 L20 34 M6 42 L16 42 M10 50 L18 50" stroke="${c.jacket}" stroke-width="2.6" stroke-linecap="round" opacity="0.65"/>`);
+  out.push(sparkle(103, 30, 4.2, c.strip));
+  out.push(`<rect x="70" y="68" width="27" height="27" rx="10" fill="${c.accent}" ${OUT}/>`);
+  out.push(`<rect x="75" y="80" width="17" height="10" rx="4.5" fill="${c.accentDark}" ${OUT_S}/>`);
+  out.push(`<rect x="74" y="72.5" width="19" height="4.4" rx="2.2" fill="${c.strip}" ${OUT_S}/>`);
+  out.push(legs(c, { sock: c.sleeve }));
+  out.push(torsoBase(c));
+  out.push(`<path d="M47 67 C45 74 45 82 46 90 M73 67 C75 74 75 82 74 90" fill="none" stroke="${c.accentDark}" stroke-width="5.2" stroke-linecap="round"/>`);
+  out.push(`<path d="M60 68 L60 89" stroke="${c.strip}" stroke-width="2.6" stroke-linecap="round"/>`);
+  out.push(`<path d="M49 82 Q60 87 71 82 L69 90 Q60 93 51 90 Z" fill="${c.jacketDark}" ${OUT_S}/>`);
+  out.push(limb('M47 74 C39 78 36 86 40 93', c.sleeve));
+  out.push(hand(41.5, 93.5, c.skin));
+  out.push(limb('M73 74 C82 76 88 68 88.5 58', c.sleeve));
+  out.push(hand(88.5, 55, c.skin, 5.4));
+  out.push(`<path d="M41 64 Q60 57 79 64 Q78 70 72 70 Q60 66 48 70 Q42 70 41 64 Z" fill="${c.jacketDark}" ${OUT_S}/>`);
+  out.push(headBase(c.skin));
+  out.push(`<path d="M38 47 C35.5 33 43 21 57 19.5 C59 13.5 66.5 12.5 69 18.5 C78 19 84.5 26 84.2 36 C84.2 40.5 83.4 44 82.4 47 C81 40 77 35.5 72 34 C68 36.5 63 35.5 60 33 C56 36.5 50 36 47 33 C43 35 40 40 39.4 47 Z" fill="${c.hair}" ${OUT}/>`);
+  out.push(`<path d="M46 31 Q49 26 54 25" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.35"/>`);
+  out.push(face({ hair: c.hair, mouth: 'open' }));
+  out.push(customAccessory(c, skin.accessory));
+  return out.join('');
+};
+
 const drawHops: Drawer = (skin) => {
   const c = skin.colors;
   const out: string[] = [];
@@ -529,6 +596,7 @@ export function renderSkinPortrait(skin: SkinDef): string {
     ember: drawEmber,
     blossom: drawBlossom,
     hops: drawHops,
+    custom: drawCustom,
   };
   const inner = stage(skin) + drawers[skin.id](skin);
   return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
