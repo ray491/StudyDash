@@ -22,7 +22,12 @@ Upload a PDF or PowerPoint file, and Study Dash builds quiz questions from it. T
 - **Timed questions.** Pick Easy (20 s), Medium (14 s), or Hard (9 s) per question. A wrong answer or an empty timer ends the run.
 - **Crash rescue.** Hit an obstacle and a rescue question opens. Answer it correctly to get back on the track with a short shield.
 - **Stars, combos, and milestones.** Collect gold stars for combo points. Distance milestones pop up with a cheer as you run.
+- **Power-ups.** Grab floating tokens in the lanes. **Shield** smashes through obstacles for 6 seconds, **Magnet** pulls in nearby stars for 8 seconds, and **2× Points** doubles star points for 10 seconds. Each active boost shows on a timer badge in the run.
+- **Sideline fans.** Friends stand on the grass beside the track with pompoms and signs. They turn to follow the runner, hop and wave as the runner passes, and cheer louder with confetti after combos, milestones, power-ups, and correct answers.
 - **Score.** Your score is your star points plus 100 for each correct answer.
+- **Star bank and shop.** Every star you collect goes into your star bank. Spend stars in the **Star shop** (the pink bag tile, or the star counter in the corner) on runner skins and on the Free run pass.
+- **Runner skins.** Nine character looks for the runner: Classic (free), Sunny, Berry, Midnight, Royal, Comet, Ember, Blossom, and Hops. Each skin changes the runner's colors and adds its own costume: a star cap, cat ears and shades, neon headphones and a ninja mask, a crown and cape, a bubble space helmet, a knight helmet with shield and sword, petal wings, or bunny ears and a carrot. Owned skins can be swapped any time.
+- **Free run.** Unlock it once with stars, then run with no quiz questions. A crash ends the run. Free runs keep their own best distance and stay off the quiz leaderboard.
 - **Demo run.** No file ready? Use the included `demo-notes.pdf` sample ("Space Basics: A Study Guide").
 - **Runs and records.** Your best score and top 8 runs stay in your browser on this device.
 - **Three languages.** English, Spanish, and French, switchable in Settings.
@@ -41,9 +46,10 @@ Upload a PDF or PowerPoint file, and Study Dash builds quiz questions from it. T
 | Answer a question | `1`–`4` or `A`–`D` | Tap an answer |
 
 1. Click **Play**, choose your PDF or PPTX, pick a timer, and click **Build my quiz**. Or click **Demo run** to load the sample notes.
-2. Run down the track. A quiz question opens while you run, or after a crash.
+2. Run down the track. Grab floating power-up tokens (Shield, Magnet, 2× Points) to boost the run. A quiz question opens while you run, or after a crash.
 3. Pick the right answer before the timer runs out. A correct answer lets you keep running. A wrong answer ends the run.
 4. At the end, check your distance, stars, score, and correct answers. Retry the run, or load a new file.
+5. Spend your stars in the **Star shop**. Buy and equip runner skins, or unlock **Free run** for a run with no quiz questions. After you unlock it, the **Free run** plank and the shop both start a free run.
 
 ## Run it locally
 
@@ -92,7 +98,7 @@ npm run preview   # serve the built app on a local Node server
 - [JSZip](https://stuk.github.io/jszip/) — PowerPoint slide reading
 - [Google Gemini API](https://ai.google.dev/) — optional quiz question writing
 - Web Audio API for sound effects, and an HTML audio element for the theme music
-- `localStorage` — settings, best score, and leaderboard (no account, no database)
+- `localStorage` — settings, best score, leaderboard, star bank, and owned skins (no account, no database)
 
 ## Project structure
 
@@ -108,7 +114,10 @@ src/
     extract.ts             Read text from PDF and PPTX files
     generate.ts            Gemini request and local question generator
   game/
-    RunnerGame.ts          Three.js three-lane runner, physics, and obstacles
+    RunnerGame.ts          Three.js three-lane runner, physics, obstacles, and power-ups
+    powerups.ts            Power-up token art, effects, and timings
+    spectators.ts          Sideline crowd that cheers for the runner
+    skins.ts               Runner skins: colors, accessories, and shop portraits
     buildings.ts           Buildings along the track
     polyhaven.ts           Loader for the CC0 3D assets
   ui/

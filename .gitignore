@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.freebuff/
+.cloud-attachments/
+audio-src/render_*/
+*.log
+.DS_Store
+Thumbs.db
+/freebuff-sites-build/

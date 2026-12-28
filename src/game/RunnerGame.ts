@@ -4,12 +4,41 @@ import type { QuizTrigger } from '../types';
 import { audio } from '../audio/AudioEngine';
 import type { WorldAssets } from './polyhaven';
 import { createBuildingTemplates } from './buildings';
+import { SidelineCrowd } from './spectators';
+import { ACCESSORY_KINDS, DEFAULT_SKIN, EXTRA_KINDS, getSkin, type ExtraKind, type SkinDef, type SkinId } from './skins';
+import {
+  POWERUP_BADGE_SIZE,
+  POWERUP_BURST,
+  POWERUP_DURATION,
+  POWERUP_GLOW_SIZE,
+  POWERUP_KINDS,
+  POWERUP_PITCH,
+  buildPowerupTemplate,
+  type PowerupKind,
+  type PowerupVisual,
+} from './powerups';
+
+export type { PowerupKind } from './powerups';
+
+export interface ActivePowerup {
+  kind: PowerupKind;
+  remaining: number;
+  duration: number;
+}
+
+export interface PowerupPickup {
+  kind: PowerupKind;
+  /** Screen position of the token, 0 to 1 from the top left corner. */
+  nx: number;
+  ny: number;
+}
 
 export interface RunnerHud {
   distance: number;
   stars: number;
   combo: number;
   starPoints: number;
+  powerups: ActivePowerup[];
 }
 
 export interface StarPickup {
@@ -26,8 +55,16 @@ export interface RunnerCallbacks {
   onQuestionTrigger: (kind: QuizTrigger) => void;
   onHud: (stats: RunnerHud) => void;
   onStar?: (pickup: StarPickup) => void;
+  onPowerup?: (pickup: PowerupPickup) => void;
   onComboEnd?: () => void;
   onMilestone?: (meters: number) => void;
+}
+
+export interface RunnerOptions {
+  /** Runner skin from the star shop. */
+  skin?: SkinId;
+  /** Free run: no quiz questions, and a crash ends the run. */
+  freeRun?: boolean;
 }
 
 type RunnerState = 'idle' | 'running' | 'paused' | 'over';
@@ -70,6 +107,31 @@ interface PlayerParts {
   armR: THREE.Group;
   elbowL: THREE.Group;
   elbowR: THREE.Group;
+  packGear: THREE.Group;
+  skinMats: {
+    skinTone: THREE.MeshStandardMaterial;
+    jacket: THREE.MeshStandardMaterial;
+    jacketDark: THREE.MeshStandardMaterial;
+    sleeve: THREE.MeshStandardMaterial;
+    shoes: THREE.MeshStandardMaterial;
+    sole: THREE.MeshStandardMaterial;
+    accent: THREE.MeshStandardMaterial;
+    accentDark: THREE.MeshStandardMaterial;
+    pants: THREE.MeshStandardMaterial;
+    pantsLight: THREE.MeshStandardMaterial;
+    strip: THREE.MeshStandardMaterial;
+    hair: THREE.MeshStandardMaterial;
+  };
+  accessories: Record<(typeof ACCESSORY_KINDS)[number], THREE.Group>;
+  accessoryMats: {
+    main: THREE.MeshStandardMaterial;
+    alt: THREE.MeshStandardMaterial;
+    glass: THREE.MeshStandardMaterial;
+  };
+  extras: Record<ExtraKind, THREE.Group>;
+  extraMats: {
+    wings: THREE.MeshStandardMaterial;
+  };
 }
 
 interface Star {
@@ -79,6 +141,13 @@ interface Star {
   active: boolean;
   phase: number;
   baseY: number;
+}
+
+interface Powerup {
+  kind: PowerupKind;
+  visual: PowerupVisual;
+  active: boolean;
+  phase: number;
 }
 
 interface ParticleSystem {
@@ -175,6 +244,12 @@ const OBSTACLE_DIMS: Record<ObstacleKind, ObstacleDims> = {
   truck: { w: 2.05, h: 2.1, d: 4.6, centerY: 1.05, yMin: 0, yMax: 2.1 },
 };
 const HEAVY_KINDS: ReadonlySet<ObstacleKind> = new Set(['bus', 'truck']);
+const POWERUP_BASE_Y = 1.05;
+const POWERUP_FIRST_DELAY = 3.2;
+const POWERUP_GAP_MIN = 8.5;
+const POWERUP_GAP_MAX = 12.5;
+const MAGNET_RANGE_Z = 14;
+const MAGNET_PULL = 8.5;
 
 function comboLabel(combo: number): string | null {
   if (combo === 3) return 'NICE!';
@@ -234,6 +309,15 @@ export class RunnerGame {
   private readonly bushDummy = new THREE.Object3D();
   private bushMesh: THREE.InstancedMesh | null = null;
   private readonly proj = new THREE.Vector3();
+  private readonly spectators: SidelineCrowd;
+  private readonly powerupList: Powerup[] = [];
+  private readonly freeRun: boolean;
+  private readonly powerTimers: Record<PowerupKind, number> = { shield: 0, magnet: 0, double: 0 };
+  private readonly shieldBubble: THREE.Group;
+  private readonly shieldLattice: THREE.Mesh;
+  private powerTimer = POWERUP_FIRST_DELAY;
+  private powerBag: PowerupKind[] = [];
+  private shieldPulse = 0;
 
   private state: RunnerState = 'idle';
   private raf = 0;
@@ -267,10 +351,16 @@ export class RunnerGame {
   private heavyRumble = 0;
   private baseFov = 56;
 
-  constructor(container: HTMLElement, callbacks: RunnerCallbacks, assets: WorldAssets | null = null) {
+  constructor(
+    container: HTMLElement,
+    callbacks: RunnerCallbacks,
+    assets: WorldAssets | null = null,
+    options?: RunnerOptions,
+  ) {
     this.container = container;
     this.callbacks = callbacks;
     this.assets = assets;
+    this.freeRun = options?.freeRun === true;
 
     const sky = assets?.sky ?? null;
     if (sky) {
@@ -516,17 +606,21 @@ export class RunnerGame {
 
     this.buildBushes();
 
+    this.spectators = new SidelineCrowd(this.scene, this.disposables);
+
     this.buildObstaclePool('low');
     this.buildObstaclePool('high');
     this.buildObstaclePool('bus');
     this.buildObstaclePool('truck');
 
     this.buildStars();
+    this.buildPowerups();
 
     this.particles = createParticleSystem(PARTICLE_COUNT, this.glowTexture, this.disposables);
     this.scene.add(this.particles.points);
 
     this.playerParts = buildPlayer(this.disposables);
+    applySkinToPlayer(this.playerParts, getSkin(options?.skin ?? DEFAULT_SKIN));
     this.scene.add(this.playerParts.avatar);
 
     const playerShadow = new THREE.Mesh(this.obstacleShadowGeo, this.groundShadowMat);
@@ -549,6 +643,33 @@ export class RunnerGame {
     this.aura.scale.set(2.4, 2.4, 1);
     this.scene.add(this.aura);
     this.disposables.push(this.auraMaterial);
+
+    // Translucent bubble for the shield power-up and the short revive shield.
+    const shieldGroup = new THREE.Group();
+    const shieldShellGeo = new THREE.SphereGeometry(0.92, 24, 16);
+    const shieldShellMat = new THREE.MeshBasicMaterial({
+      color: '#3aa5ff',
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const shieldLatticeGeo = new THREE.SphereGeometry(0.96, 10, 6);
+    const shieldLatticeMat = new THREE.MeshBasicMaterial({
+      color: '#7fd0ff',
+      transparent: true,
+      opacity: 0.2,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      wireframe: true,
+    });
+    const shieldLattice = new THREE.Mesh(shieldLatticeGeo, shieldLatticeMat);
+    shieldGroup.add(new THREE.Mesh(shieldShellGeo, shieldShellMat), shieldLattice);
+    shieldGroup.visible = false;
+    this.scene.add(shieldGroup);
+    this.shieldBubble = shieldGroup;
+    this.shieldLattice = shieldLattice;
+    this.disposables.push(shieldShellGeo, shieldShellMat, shieldLatticeGeo, shieldLatticeMat);
 
     // Speed streaks on the sides of the track.
     this.speedLinePositions = new Float32Array(STREAK_COUNT * 6);
@@ -598,6 +719,10 @@ export class RunnerGame {
       star.active = false;
       star.group.visible = false;
     }
+    for (const item of this.powerupList) {
+      item.active = false;
+      item.visual.group.visible = false;
+    }
     this.resetParticles();
     this.time = 0;
     this.distance = 0;
@@ -629,6 +754,15 @@ export class RunnerGame {
     this.auraMaterial.opacity = 0;
     this.aura.visible = false;
     audio.setRumble(0);
+    this.powerTimers.shield = 0;
+    this.powerTimers.magnet = 0;
+    this.powerTimers.double = 0;
+    this.powerTimer = POWERUP_FIRST_DELAY;
+    this.powerBag = [];
+    this.shieldPulse = 0;
+    this.shieldBubble.visible = false;
+    this.spectators.reset();
+    this.spectators.cheer(0.5);
 
     const { avatar } = this.playerParts;
     avatar.visible = true;
@@ -652,6 +786,7 @@ export class RunnerGame {
     p.torso.rotation.set(0, 0, 0);
     p.head.rotation.set(0, 0, 0);
     p.ponytail.rotation.set(-0.55, 0, 0);
+    p.accessories.bubble.position.y = 0;
     for (const joint of [
       p.legL,
       p.legR,
@@ -702,6 +837,7 @@ export class RunnerGame {
     this.playerParts.avatar.visible = true;
     this.resetPlayerPose();
     this.playerParts.avatar.position.set(this.playerX, 0, 0);
+    this.cheerCrowd(1);
     this.state = 'running';
     this.lastFrame = performance.now();
   }
@@ -745,11 +881,17 @@ export class RunnerGame {
   };
 
   private snapshot(): RunnerHud {
+    const powerups: ActivePowerup[] = [];
+    for (const kind of POWERUP_KINDS) {
+      const remaining = this.powerTimers[kind];
+      if (remaining > 0) powerups.push({ kind, remaining, duration: POWERUP_DURATION[kind] });
+    }
     return {
       distance: Math.floor(this.distance),
       stars: this.starsCollected,
       combo: this.combo,
       starPoints: this.starPoints,
+      powerups,
     };
   }
 
@@ -758,15 +900,22 @@ export class RunnerGame {
     this.speed = Math.min(MAX_SPEED, this.speed + ACCELERATION * dt);
     this.distance += this.speed * dt;
 
+    for (const kind of POWERUP_KINDS) {
+      if (this.powerTimers[kind] > 0) {
+        this.powerTimers[kind] = Math.max(0, this.powerTimers[kind] - dt);
+      }
+    }
+
     if (this.distance >= this.nextMilestone) {
       const meters = this.nextMilestone;
       this.nextMilestone += MILESTONE_STEP;
       this.callbacks.onMilestone?.(meters);
       this.spawnBurst(this.playerX, 1.6, -1.4, 44, FESTIVE_COLORS, 3.5, 9, 6.5, 0.95);
       audio.play('milestone');
+      this.cheerCrowd(0.8);
     }
 
-    if (this.distance >= this.nextQuizDistance) {
+    if (!this.freeRun && this.distance >= this.nextQuizDistance) {
       this.nextQuizDistance = this.distance + THREE.MathUtils.randFloat(QUIZ_GAP_MIN, QUIZ_GAP_MAX);
       this.state = 'paused';
       audio.setRumble(0);
@@ -845,6 +994,11 @@ export class RunnerGame {
         continue;
       }
       if (this.invuln <= 0 && this.hitsPlayer(obstacle)) {
+        if (this.powerTimers.shield > 0) {
+          this.smashObstacle(obstacle);
+          this.callbacks.onHud(this.snapshot());
+          continue;
+        }
         this.state = 'paused';
         audio.setRumble(0);
         audio.play('crash');
@@ -868,6 +1022,12 @@ export class RunnerGame {
       this.starTimer = THREE.MathUtils.randFloat(1.7, 2.4);
     }
 
+    this.powerTimer -= dt;
+    if (this.powerTimer <= 0) {
+      this.powerTimer = this.spawnPowerup() ? THREE.MathUtils.randFloat(POWERUP_GAP_MIN, POWERUP_GAP_MAX) : 0.9;
+    }
+    this.updatePowerups(dt);
+
     this.hudTimer += dt;
     if (this.hudTimer >= 0.1) {
       this.hudTimer = 0;
@@ -885,6 +1045,9 @@ export class RunnerGame {
     const phase = this.runPhase;
     const s = Math.sin(phase);
     const c = Math.cos(phase);
+    // The bubble helmet floats on a slow bob when Comet is equipped.
+    p.accessories.bubble.position.y = Math.sin(this.time * 2.6) * 0.012;
+    p.extras.scarf.rotation.z = Math.sin(this.time * 6.2) * 0.07;
 
     // A full gait pose is built from targets, then every joint is eased toward it.
     let rigY = running ? Math.cos(phase * 2) * 0.032 - 0.02 : 0;
@@ -1030,6 +1193,21 @@ export class RunnerGame {
       this.aura.scale.set(auraScale, auraScale, 1);
     }
 
+    // Shield bubble around the runner for the shield power-up or the revive shield.
+    const shieldOn = this.powerTimers.shield > 0;
+    const guarded = shieldOn || this.invuln > 0;
+    this.shieldPulse = Math.max(0, this.shieldPulse - dt * 2.6);
+    const shieldBlink = shieldOn && this.powerTimers.shield < 1.4 && Math.floor(this.time * 9) % 2 === 0;
+    this.shieldBubble.visible = guarded && !shieldBlink;
+    if (this.shieldBubble.visible) {
+      const base = shieldOn ? 1 : 0.84;
+      const pulse = 1 + Math.sin(this.time * 7.5) * 0.035 + this.shieldPulse * 0.22;
+      this.shieldBubble.position.set(this.playerX, this.playerY + 0.86, 0.02);
+      this.shieldBubble.scale.setScalar(base * pulse);
+      this.shieldLattice.rotation.y = this.time * 1.5;
+      this.shieldLattice.rotation.x = this.time * 0.9;
+    }
+
     // Heavy vehicles make the camera shake, widen the view, and send a low rumble.
     let rumbleTarget = 0;
     for (const obstacle of this.obstacles) {
@@ -1144,6 +1322,156 @@ export class RunnerGame {
     obstacle.mesh.visible = false;
   }
 
+  // ---------- Power-ups and crowd ----------
+
+  /** Raise the sideline crowd's excitement and throw confetti from the grass. */
+  cheerCrowd(amount = 1): void {
+    this.spectators.cheer(amount);
+    const spot = this.spectators.pickCheerSpot();
+    if (spot) this.spawnBurst(spot.x, 2.0, spot.z, 16, FESTIVE_COLORS, 1.6, 4.0, 4.2, 0.85);
+  }
+
+  private buildPowerups(): void {
+    // One token per kind is enough: a token lives under 5 seconds and kinds take turns.
+    for (const kind of POWERUP_KINDS) {
+      const visual = buildPowerupTemplate(kind, this.glowTexture, this.disposables);
+      visual.group.visible = false;
+      this.scene.add(visual.group);
+      this.powerupList.push({ kind, visual, active: false, phase: 0 });
+    }
+  }
+
+  private peekNextPowerupKind(): PowerupKind {
+    if (this.powerBag.length === 0) {
+      const bag = [...POWERUP_KINDS];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      this.powerBag = bag;
+    }
+    return this.powerBag[this.powerBag.length - 1];
+  }
+
+  private laneClearForPowerup(lane: number, z: number): boolean {
+    const x = LANE_X[lane];
+    for (const obstacle of this.obstacles) {
+      if (!obstacle.active) continue;
+      const pos = obstacle.mesh.position;
+      if (Math.abs(pos.x - x) > 0.7) continue;
+      if (Math.abs(pos.z - z) < obstacle.halfDepth + 2.4) return false;
+    }
+    return true;
+  }
+
+  /** True when no bus or truck sits close to a token at this lane and depth. */
+  private powerupLaneSafe(lane: number, z: number): boolean {
+    const x = LANE_X[lane];
+    for (const obstacle of this.obstacles) {
+      if (!obstacle.active || !HEAVY_KINDS.has(obstacle.kind)) continue;
+      const pos = obstacle.mesh.position;
+      if (Math.abs(pos.x - x) > 0.7) continue;
+      if (Math.abs(pos.z - z) < obstacle.halfDepth + 5.5) return false;
+    }
+    return true;
+  }
+
+  private spawnPowerup(): boolean {
+    const lanes = [0, 1, 2].filter((lane) => this.laneClearForPowerup(lane, SPAWN_Z));
+    if (lanes.length === 0) return false;
+    const kind = this.peekNextPowerupKind();
+    const item = this.powerupList.find((entry) => entry.kind === kind && !entry.active);
+    if (!item) return false;
+    this.powerBag.pop();
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    item.active = true;
+    item.phase = Math.random() * Math.PI * 2;
+    item.visual.group.visible = true;
+    item.visual.group.position.set(LANE_X[lane], POWERUP_BASE_Y, SPAWN_Z);
+    return true;
+  }
+
+  private updatePowerups(dt: number): void {
+    const height = this.sliding ? SLIDING_HEIGHT : STANDING_HEIGHT;
+    const bottom = this.playerY - 0.55;
+    const top = this.playerY + height + 0.6;
+    for (const item of this.powerupList) {
+      if (!item.active) continue;
+      const { group, ring, badge, glow } = item.visual;
+      const pos = group.position;
+      pos.z += this.speed * dt;
+      if (pos.z > DESPAWN_Z) {
+        item.active = false;
+        group.visible = false;
+        continue;
+      }
+      // A bus or truck from a later row can line up right behind a fresh token.
+      // While the token is still near the spawn point, hop it to a clear lane or
+      // put it back in the bag so it never leads the runner into a crash.
+      if (pos.z < SPAWN_Z + 12) {
+        const lane = Math.round(pos.x / LANE_WIDTH) + 1;
+        if (!this.powerupLaneSafe(lane, pos.z)) {
+          const safe = [0, 1, 2].find((other) => other !== lane && this.powerupLaneSafe(other, pos.z));
+          if (safe === undefined) {
+            item.active = false;
+            group.visible = false;
+            this.powerBag.push(item.kind);
+            continue;
+          }
+          pos.x = LANE_X[safe];
+        }
+      }
+      group.position.y = POWERUP_BASE_Y + Math.sin(this.time * 2.8 + item.phase) * 0.1;
+      const badgeScale = POWERUP_BADGE_SIZE + Math.sin(this.time * 4.2 + item.phase) * 0.045;
+      badge.scale.set(badgeScale, badgeScale, 1);
+      const glowScale = POWERUP_GLOW_SIZE + Math.sin(this.time * 3.6 + item.phase) * 0.16;
+      glow.scale.set(glowScale, glowScale, 1);
+      ring.rotation.y = this.time * 2.4 + item.phase;
+      ring.rotation.x = 0.85 + Math.sin(this.time * 1.4 + item.phase) * 0.25;
+      ring.rotation.z = this.time * 1.1;
+      if (
+        Math.abs(pos.x - this.playerX) < 0.95 &&
+        Math.abs(pos.z) < 1.05 &&
+        pos.y > bottom &&
+        pos.y < top
+      ) {
+        this.collectPowerup(item);
+      }
+    }
+  }
+
+  private collectPowerup(item: Powerup): void {
+    item.active = false;
+    item.visual.group.visible = false;
+    this.powerTimers[item.kind] = Math.max(this.powerTimers[item.kind], POWERUP_DURATION[item.kind]);
+    const pos = item.visual.group.position;
+    this.spawnBurst(pos.x, pos.y, pos.z, 26, POWERUP_BURST[item.kind], 2.2, 6.2, 5.5, 0.7);
+    audio.play('powerup', { pitch: POWERUP_PITCH[item.kind], volume: 0.95 });
+    this.cheerCrowd(0.7);
+    const screen = this.toScreen(pos.x, pos.y + 0.35, pos.z);
+    this.callbacks.onPowerup?.({ kind: item.kind, nx: screen.x, ny: screen.y });
+    this.callbacks.onHud(this.snapshot());
+  }
+
+  private smashObstacle(obstacle: Obstacle): void {
+    const pos = obstacle.mesh.position;
+    this.deactivate(obstacle);
+    this.shieldPulse = 1;
+    this.spawnBurst(
+      pos.x,
+      1.15,
+      Math.min(pos.z, -0.4),
+      30,
+      ['#59c2ff', '#bde9ff', '#ffffff', '#ffd23f', '#ff7a1f'],
+      2.6,
+      7.5,
+      6,
+      0.65,
+    );
+    audio.play('smash', { pitch: THREE.MathUtils.randFloat(0.92, 1.1), volume: 0.95 });
+    this.cheerCrowd(0.45);
+  }
+
   // ---------- Stars ----------
 
   private buildStars(): void {
@@ -1229,6 +1557,8 @@ export class RunnerGame {
     const height = this.sliding ? SLIDING_HEIGHT : STANDING_HEIGHT;
     const bottom = this.playerY - 0.5;
     const top = this.playerY + height + 0.55;
+    const magnetOn = this.powerTimers.magnet > 0;
+    const magnetPull = magnetOn ? 1 - Math.exp(-MAGNET_PULL * dt) : 0;
     for (const star of this.starList) {
       if (!star.active) continue;
       const group = star.group;
@@ -1237,6 +1567,10 @@ export class RunnerGame {
         star.active = false;
         group.visible = false;
         continue;
+      }
+      if (magnetPull > 0 && group.position.z > -MAGNET_RANGE_Z && group.position.z < 2.5) {
+        group.position.x += (this.playerX - group.position.x) * magnetPull;
+        star.baseY += (this.playerY + 0.95 - star.baseY) * magnetPull;
       }
       star.mesh.rotation.y = this.time * 2.8 + star.phase;
       group.position.y = star.baseY + Math.sin(this.time * 3.4 + star.phase) * 0.07;
@@ -1258,13 +1592,18 @@ export class RunnerGame {
     this.starsCollected += 1;
     this.combo = this.comboTimer > 0 ? this.combo + 1 : 1;
     this.comboTimer = STAR_COMBO_WINDOW;
-    const points = 10 * Math.min(this.combo, COMBO_MAX_MULT);
+    const multiplier = this.powerTimers.double > 0 ? 2 : 1;
+    const points = 10 * Math.min(this.combo, COMBO_MAX_MULT) * multiplier;
     this.starPoints += points;
     const label = comboLabel(this.combo);
     const pos = star.group.position;
     this.spawnBurst(pos.x, pos.y, pos.z, Math.min(12 + this.combo * 2, 28), STAR_COLORS, 2.4, 6.4, 5.5, 0.6);
     audio.play('star', { pitch: 1 + Math.min(this.combo - 1, 8) * 0.045 });
-    if (label) audio.play('streak', { volume: 0.85 });
+    this.spectators.cheer(0.05);
+    if (label) {
+      audio.play('streak', { volume: 0.85 });
+      this.cheerCrowd(0.35);
+    }
     const screen = this.toScreen(pos.x, pos.y + 0.3, pos.z);
     this.callbacks.onStar?.({ points, combo: this.combo, nx: screen.x, ny: screen.y, label });
     this.callbacks.onHud(this.snapshot());
@@ -1461,6 +1800,7 @@ export class RunnerGame {
     }
 
     this.updateBushes(step);
+    this.spectators.update(step, dt, this.playerX, this.playerY);
 
     // Speed streaks only move while the run is live.
     const streakStep = this.speed * dt * 2;
@@ -2125,6 +2465,7 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
     teal: new THREE.MeshStandardMaterial({ color: '#0f9fb2', roughness: 0.74 }),
     tealDark: new THREE.MeshStandardMaterial({ color: '#0b7f90', roughness: 0.78 }),
     cream: new THREE.MeshStandardMaterial({ color: '#fff6e6', roughness: 0.76 }),
+    shoe: new THREE.MeshStandardMaterial({ color: '#fff6e6', roughness: 0.76 }),
     orange: new THREE.MeshStandardMaterial({ color: '#ff7a1f', roughness: 0.7 }),
     orangeDark: new THREE.MeshStandardMaterial({ color: '#d9580f', roughness: 0.76 }),
     navy: new THREE.MeshStandardMaterial({ color: '#27354b', roughness: 0.86 }),
@@ -2182,7 +2523,7 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
     sock.position.y = -0.305;
     const foot = new THREE.Group();
     foot.position.y = -0.345;
-    const shoe = new THREE.Mesh(shoeGeo, materials.cream);
+    const shoe = new THREE.Mesh(shoeGeo, materials.shoe);
     shoe.position.set(0, -0.005, -0.06);
     const sole = new THREE.Mesh(soleGeo, materials.sole);
     sole.position.set(0, -0.061, -0.06);
@@ -2233,12 +2574,14 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
   const handle = new THREE.Mesh(geo(new THREE.TorusGeometry(0.055, 0.016, 6, 12, Math.PI)), materials.orangeDark);
   handle.position.set(0, 0.215, 0.075);
   pack.add(packMain, packPocket, packStrip, handle);
-  torso.add(pack);
+  const packGear = new THREE.Group();
+  packGear.add(pack);
   for (const side of [-1, 1]) {
     const strap = new THREE.Mesh(rbox(0.05, 0.37, 0.032, 0.014, 2), materials.orangeDark);
     strap.position.set(side * 0.15, 0.36, 0.14);
-    torso.add(strap);
+    packGear.add(strap);
   }
+  torso.add(packGear);
 
   // ---- Arms: shoulder -> elbow -> wrist/hand ----
   const upperArmGeo = capsule(0.062, 0.2);
@@ -2322,6 +2665,322 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
   ponytail.add(tie, tail, tip);
   head.add(ponytail);
 
+  // ---- Accessories: one group per kind; the equipped skin shows one of them ----
+  const accessoryMats = {
+    main: new THREE.MeshStandardMaterial({ color: '#2b7fff', roughness: 0.6 }),
+    alt: new THREE.MeshStandardMaterial({ color: '#1f5cc4', roughness: 0.62 }),
+    glass: new THREE.MeshStandardMaterial({
+      color: '#8fe6ff',
+      emissive: '#8fe6ff',
+      emissiveIntensity: 0.14,
+      roughness: 0.12,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+    }),
+  };
+  disposables.push(accessoryMats.main, accessoryMats.alt, accessoryMats.glass);
+
+  const cap = new THREE.Group();
+  const capDome = new THREE.Mesh(
+    geo(new THREE.SphereGeometry(0.232, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2)),
+    accessoryMats.main,
+  );
+  capDome.position.set(0, 0.262, 0.012);
+  capDome.scale.set(1, 0.86, 1.02);
+  const capBrim = new THREE.Mesh(rbox(0.3, 0.034, 0.21, 0.015, 2), accessoryMats.alt);
+  capBrim.position.set(0, 0.268, -0.245);
+  capBrim.rotation.x = 0.14;
+  const capButton = new THREE.Mesh(sphere(0.032, 12, 9), accessoryMats.alt);
+  capButton.position.set(0, 0.466, 0.012);
+  cap.add(capDome, capBrim, capButton);
+  cap.visible = false;
+  head.add(cap);
+
+  const ears = new THREE.Group();
+  const earOuterGeo = geo(new THREE.ConeGeometry(0.078, 0.17, 14));
+  const earInnerGeo = geo(new THREE.ConeGeometry(0.044, 0.105, 12));
+  for (const side of [-1, 1] as const) {
+    const outer = new THREE.Mesh(earOuterGeo, accessoryMats.main);
+    outer.position.set(side * 0.132, 0.445, 0.015);
+    outer.scale.set(1, 1, 0.62);
+    outer.rotation.z = side * -0.24;
+    const inner = new THREE.Mesh(earInnerGeo, accessoryMats.alt);
+    inner.position.set(side * 0.132, 0.428, -0.034);
+    inner.scale.set(1, 1, 0.5);
+    inner.rotation.z = side * -0.24;
+    ears.add(outer, inner);
+  }
+  const shadeLensGeo = geo(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 14));
+  const shadeRimGeo = geo(new THREE.TorusGeometry(0.058, 0.013, 6, 16));
+  for (const side of [-1, 1] as const) {
+    const lens = new THREE.Mesh(shadeLensGeo, materials.yellow);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(side * 0.078, 0.315, -0.185);
+    const rim = new THREE.Mesh(shadeRimGeo, accessoryMats.alt);
+    rim.position.set(side * 0.078, 0.315, -0.195);
+    ears.add(lens, rim);
+  }
+  const shadeBridge = new THREE.Mesh(rbox(0.05, 0.02, 0.02, 0.01, 2), accessoryMats.alt);
+  shadeBridge.position.set(0, 0.315, -0.19);
+  ears.add(shadeBridge);
+  ears.visible = false;
+  head.add(ears);
+
+  const headphones = new THREE.Group();
+  const headband = new THREE.Mesh(
+    geo(new THREE.TorusGeometry(0.238, 0.03, 8, 26, Math.PI)),
+    accessoryMats.alt,
+  );
+  headband.position.set(0, 0.185, 0.02);
+  headphones.add(headband);
+  const cupGeo = geo(new THREE.CylinderGeometry(0.085, 0.085, 0.07, 18));
+  const cupCapGeo = geo(new THREE.CylinderGeometry(0.048, 0.048, 0.084, 14));
+  for (const side of [-1, 1] as const) {
+    const cup = new THREE.Mesh(cupGeo, accessoryMats.main);
+    cup.position.set(side * 0.218, 0.185, 0.02);
+    cup.rotation.z = Math.PI / 2;
+    const cupCap = new THREE.Mesh(cupCapGeo, accessoryMats.alt);
+    cupCap.position.set(side * 0.218, 0.185, 0.02);
+    cupCap.rotation.z = Math.PI / 2;
+    headphones.add(cup, cupCap);
+  }
+  const ninjaMask = new THREE.Mesh(rbox(0.23, 0.105, 0.065, 0.03, 3), materials.teal);
+  ninjaMask.position.set(0, 0.1, -0.185);
+  const maskTrim = new THREE.Mesh(rbox(0.2, 0.02, 0.02, 0.01, 2), accessoryMats.main);
+  maskTrim.position.set(0, 0.12, -0.222);
+  headphones.add(ninjaMask, maskTrim);
+  headphones.visible = false;
+  head.add(headphones);
+
+  const crown = new THREE.Group();
+  const crownBand = new THREE.Mesh(
+    geo(new THREE.CylinderGeometry(0.172, 0.19, 0.115, 22, 1, true)),
+    accessoryMats.main,
+  );
+  crownBand.position.set(0, 0.395, 0.015);
+  crown.add(crownBand);
+  const spikeGeo = geo(new THREE.ConeGeometry(0.042, 0.115, 10));
+  const gemGeo = sphere(0.026, 10, 8);
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const spike = new THREE.Mesh(spikeGeo, accessoryMats.main);
+    spike.position.set(Math.sin(angle) * 0.176, 0.495, 0.015 - Math.cos(angle) * 0.176);
+    crown.add(spike);
+    const gemAngle = angle + Math.PI / 6;
+    const gem = new THREE.Mesh(gemGeo, accessoryMats.alt);
+    gem.position.set(Math.sin(gemAngle) * 0.185, 0.4, 0.015 - Math.cos(gemAngle) * 0.185);
+    crown.add(gem);
+  }
+  crown.visible = false;
+  head.add(crown);
+
+  // Bubble space helmet with a star antenna (Comet).
+  const bubble = new THREE.Group();
+  const bubbleShell = new THREE.Mesh(geo(new THREE.SphereGeometry(0.285, 24, 18)), accessoryMats.glass);
+  bubbleShell.position.set(0, 0.19, 0);
+  bubbleShell.renderOrder = 2;
+  const bubbleRing = new THREE.Mesh(geo(new THREE.TorusGeometry(0.172, 0.026, 8, 24)), accessoryMats.alt);
+  bubbleRing.rotation.x = Math.PI / 2;
+  bubbleRing.position.set(0, -0.065, 0);
+  const antenna = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8)), accessoryMats.alt);
+  antenna.position.set(0, 0.52, 0);
+  const antennaStar = new THREE.Mesh(geo(new THREE.OctahedronGeometry(0.065)), materials.yellow);
+  antennaStar.position.set(0, 0.61, 0);
+  bubble.add(bubbleShell, bubbleRing, antenna, antennaStar);
+  bubble.visible = false;
+  head.add(bubble);
+
+  // Knight helmet with a raised visor and red plume (Ember).
+  const knight = new THREE.Group();
+  const helmTop = new THREE.Mesh(
+    geo(new THREE.SphereGeometry(0.245, 22, 10, 0, Math.PI * 2, 0, Math.PI * 0.52)),
+    accessoryMats.main,
+  );
+  helmTop.position.set(0, 0.195, 0.015);
+  helmTop.scale.set(0.98, 1.04, 1.02);
+  const helmBack = new THREE.Mesh(
+    geo(new THREE.SphereGeometry(0.245, 20, 10, 0, Math.PI, Math.PI * 0.52, Math.PI * 0.48)),
+    accessoryMats.main,
+  );
+  helmBack.position.copy(helmTop.position);
+  helmBack.scale.copy(helmTop.scale);
+  const raisedVisor = new THREE.Mesh(rbox(0.28, 0.09, 0.06, 0.025), accessoryMats.main);
+  raisedVisor.position.set(0, 0.34, -0.185);
+  raisedVisor.rotation.x = -0.5;
+  const helmCrest = new THREE.Mesh(geo(new THREE.OctahedronGeometry(0.04)), accessoryMats.alt);
+  helmCrest.position.set(0, 0.385, -0.2);
+  knight.add(helmTop, helmBack, raisedVisor, helmCrest);
+  for (const side of [-1, 1] as const) {
+    const cheek = new THREE.Mesh(rbox(0.055, 0.16, 0.11, 0.025), accessoryMats.main);
+    cheek.position.set(side * 0.215, 0.12, -0.04);
+    cheek.rotation.y = side * 0.2;
+    knight.add(cheek);
+  }
+  const plumeGeo = capsule(0.05, 0.16, 10);
+  for (let i = 0; i < 3; i++) {
+    const plume = new THREE.Mesh(plumeGeo, materials.yellow);
+    plume.position.set(0, 0.49 - i * 0.02, 0.01 + i * 0.085);
+    plume.rotation.x = 0.35 + i * 0.28;
+    plume.scale.set(0.8, 1, 1);
+    knight.add(plume);
+  }
+  knight.visible = false;
+  head.add(knight);
+
+  // Flower petal crown and antennae (Blossom).
+  const petals = new THREE.Group();
+  const flower = new THREE.Group();
+  flower.position.set(0, 0.4, 0.04);
+  flower.rotation.x = -0.22;
+  const petalGeo = geo(new THREE.SphereGeometry(0.105, 12, 8));
+  for (let i = 0; i < 6; i++) {
+    const angle = (i / 6) * Math.PI * 2;
+    const petal = new THREE.Mesh(petalGeo, accessoryMats.main);
+    petal.position.set(Math.sin(angle) * 0.115, 0, Math.cos(angle) * 0.115);
+    petal.rotation.y = angle;
+    petal.rotation.x = -0.16;
+    petal.scale.set(0.58, 0.4, 1);
+    flower.add(petal);
+  }
+  const flowerCenter = new THREE.Mesh(sphere(0.072, 12, 9), accessoryMats.alt);
+  flower.add(flowerCenter);
+  petals.add(flower);
+  for (const side of [-1, 1] as const) {
+    const stalk = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 6)), accessoryMats.main);
+    stalk.position.set(side * 0.13, 0.48, 0.02);
+    stalk.rotation.z = side * 0.35;
+    const tip = new THREE.Mesh(sphere(0.038, 10, 8), accessoryMats.alt);
+    tip.position.set(side * 0.19, 0.56, 0.02);
+    petals.add(stalk, tip);
+  }
+  petals.visible = false;
+  head.add(petals);
+
+  // Tall bunny ears and buck teeth (Hops).
+  const bunny = new THREE.Group();
+  const bunnyOuterGeo = capsule(0.07, 0.3, 12);
+  const bunnyInnerGeo = capsule(0.042, 0.24, 10);
+  for (const side of [-1, 1] as const) {
+    const outer = new THREE.Mesh(bunnyOuterGeo, accessoryMats.main);
+    outer.position.set(side * 0.105, 0.56, 0.02);
+    outer.rotation.z = side * -0.14;
+    outer.rotation.x = 0.05;
+    outer.scale.set(1, 1, 0.72);
+    const inner = new THREE.Mesh(bunnyInnerGeo, accessoryMats.alt);
+    inner.position.set(side * 0.109, 0.56, -0.012);
+    inner.rotation.z = side * -0.14;
+    inner.rotation.x = 0.05;
+    inner.scale.set(1, 1, 0.5);
+    bunny.add(outer, inner);
+  }
+  for (const side of [-1, 1] as const) {
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.048, 0.02), accessoryMats.main);
+    geo(tooth.geometry);
+    tooth.position.set(side * 0.016, 0.068, -0.205);
+    bunny.add(tooth);
+  }
+  bunny.visible = false;
+  head.add(bunny);
+
+  // ---- Costume extras: cape, scepter, shield, sword, wings, tail, scarf ----
+  const extraMats = {
+    wings: new THREE.MeshStandardMaterial({
+      color: '#ff7ab8',
+      roughness: 0.55,
+      transparent: true,
+      opacity: 0.8,
+      side: THREE.DoubleSide,
+    }),
+  };
+  disposables.push(extraMats.wings);
+
+  const extras: Record<ExtraKind, THREE.Group> = {
+    cape: new THREE.Group(),
+    scepter: new THREE.Group(),
+    shield: new THREE.Group(),
+    sword: new THREE.Group(),
+    wings: new THREE.Group(),
+    tail: new THREE.Group(),
+    scarf: new THREE.Group(),
+  };
+
+  const capeMesh = new THREE.Mesh(
+    geo(new THREE.CylinderGeometry(0.28, 0.39, 0.64, 16, 1, true, -0.68, 1.36)),
+    materials.tealDark,
+  );
+  capeMesh.position.set(0, 0.12, 0.02);
+  extras.cape.add(capeMesh);
+  torso.add(extras.cape);
+
+  const scepterRod = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 8)), accessoryMats.main);
+  scepterRod.rotation.x = Math.PI / 2;
+  scepterRod.position.set(0, -0.32, -0.14);
+  const scepterOrb = new THREE.Mesh(geo(new THREE.OctahedronGeometry(0.085)), accessoryMats.main);
+  scepterOrb.position.set(0, -0.32, -0.38);
+  const scepterGem = new THREE.Mesh(sphere(0.04, 10, 8), accessoryMats.alt);
+  scepterGem.position.set(0, -0.32, -0.405);
+  extras.scepter.add(scepterRod, scepterOrb, scepterGem);
+  rightArm.elbow.add(extras.scepter);
+
+  const shieldDisk = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 20)), materials.orange);
+  shieldDisk.rotation.x = Math.PI / 2;
+  shieldDisk.position.set(0, -0.28, -0.08);
+  const shieldRim = new THREE.Mesh(geo(new THREE.TorusGeometry(0.2, 0.028, 8, 22)), accessoryMats.alt);
+  shieldRim.position.set(0, -0.28, -0.105);
+  const shieldBoss = new THREE.Mesh(geo(new THREE.OctahedronGeometry(0.07)), accessoryMats.alt);
+  shieldBoss.position.set(0, -0.28, -0.14);
+  extras.shield.add(shieldDisk, shieldRim, shieldBoss);
+  leftArm.elbow.add(extras.shield);
+
+  extras.sword.position.set(0, -0.32, -0.02);
+  extras.sword.rotation.x = -1;
+  const swordBlade = new THREE.Mesh(rbox(0.07, 0.46, 0.028, 0.014, 2), accessoryMats.main);
+  swordBlade.position.y = 0.3;
+  const swordGuard = new THREE.Mesh(rbox(0.22, 0.045, 0.055, 0.02, 2), accessoryMats.alt);
+  swordGuard.position.y = 0.055;
+  const swordGrip = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.028, 0.028, 0.15, 8)), materials.orangeDark);
+  swordGrip.position.y = -0.03;
+  extras.sword.add(swordBlade, swordGuard, swordGrip);
+  rightArm.elbow.add(extras.sword);
+
+  const wingGeo = geo(new THREE.SphereGeometry(0.16, 12, 8));
+  for (const side of [-1, 1] as const) {
+    const upperWing = new THREE.Mesh(wingGeo, extraMats.wings);
+    upperWing.position.set(side * 0.24, 0.36, 0.17);
+    upperWing.scale.set(1.05, 0.62, 0.22);
+    upperWing.rotation.z = side * 0.55;
+    upperWing.rotation.y = side * -0.35;
+    const lowerWing = new THREE.Mesh(wingGeo, extraMats.wings);
+    lowerWing.position.set(side * 0.19, 0.21, 0.19);
+    lowerWing.scale.set(0.72, 0.42, 0.19);
+    lowerWing.rotation.z = side * 0.9;
+    lowerWing.rotation.y = side * -0.3;
+    extras.wings.add(upperWing, lowerWing);
+  }
+  torso.add(extras.wings);
+
+  const tailMain = new THREE.Mesh(sphere(0.115, 14, 10), accessoryMats.main);
+  tailMain.position.set(0, 0.02, 0.31);
+  const tailTop = new THREE.Mesh(sphere(0.07, 12, 8), accessoryMats.main);
+  tailTop.position.set(0.05, 0.09, 0.34);
+  const tailSide = new THREE.Mesh(sphere(0.065, 12, 8), accessoryMats.main);
+  tailSide.position.set(-0.07, 0.04, 0.35);
+  extras.tail.add(tailMain, tailTop, tailSide);
+  torso.add(extras.tail);
+
+  const scarfA = new THREE.Mesh(rbox(0.075, 0.36, 0.035, 0.02, 2), materials.yellow);
+  scarfA.position.set(-0.23, 0.27, 0.15);
+  scarfA.rotation.z = 1.05;
+  const scarfB = new THREE.Mesh(rbox(0.07, 0.3, 0.032, 0.02, 2), materials.orange);
+  scarfB.position.set(-0.25, 0.12, 0.13);
+  scarfB.rotation.z = 1.25;
+  extras.scarf.add(scarfA, scarfB);
+  torso.add(extras.scarf);
+
+  for (const group of Object.values(extras)) group.visible = false;
+
   disposables.push(...geos);
   return {
     avatar,
@@ -2329,6 +2988,7 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
     torso,
     head,
     ponytail,
+    packGear,
     legL: leftLeg.hip,
     legR: rightLeg.hip,
     kneeL: leftLeg.knee,
@@ -2339,5 +2999,52 @@ function buildPlayer(disposables: Array<{ dispose: () => void }>): PlayerParts {
     armR: rightArm.shoulder,
     elbowL: leftArm.elbow,
     elbowR: rightArm.elbow,
+    skinMats: {
+      skinTone: materials.skin,
+      jacket: materials.teal,
+      jacketDark: materials.tealDark,
+      sleeve: materials.cream,
+      shoes: materials.shoe,
+      sole: materials.sole,
+      accent: materials.orange,
+      accentDark: materials.orangeDark,
+      pants: materials.navy,
+      pantsLight: materials.navyLight,
+      strip: materials.yellow,
+      hair: materials.hair,
+    },
+    accessories: { cap, ears, headphones, crown, bubble, knight, petals, bunny },
+    accessoryMats,
+    extras,
+    extraMats,
   };
+}
+
+function applySkinToPlayer(parts: PlayerParts, skin: SkinDef): void {
+  const colors = skin.colors;
+  parts.skinMats.skinTone.color.set(colors.skin);
+  parts.skinMats.jacket.color.set(colors.jacket);
+  parts.skinMats.jacketDark.color.set(colors.jacketDark);
+  parts.skinMats.sleeve.color.set(colors.sleeve);
+  parts.skinMats.shoes.color.set(colors.shoes);
+  parts.skinMats.sole.color.set(colors.sole);
+  parts.skinMats.accent.color.set(colors.accent);
+  parts.skinMats.accentDark.color.set(colors.accentDark);
+  parts.skinMats.pants.color.set(colors.pants);
+  parts.skinMats.pantsLight.color.set(colors.pantsLight);
+  parts.skinMats.strip.color.set(colors.strip);
+  parts.skinMats.hair.color.set(colors.hair);
+  for (const kind of ACCESSORY_KINDS) {
+    parts.accessories[kind].visible = kind === skin.accessory;
+  }
+  for (const kind of EXTRA_KINDS) {
+    parts.extras[kind].visible = skin.extras?.includes(kind) ?? false;
+  }
+  parts.extraMats.wings.color.set(colors.accent);
+  parts.accessoryMats.main.color.set(colors.accessory);
+  parts.accessoryMats.alt.color.set(colors.accessoryAlt);
+  parts.accessoryMats.glass.color.set(colors.accessory);
+  parts.accessoryMats.glass.emissive.set(colors.accessory);
+  parts.packGear.visible = skin.accessory !== 'crown' && skin.accessory !== 'petals' && skin.accessory !== 'bunny';
+  parts.ponytail.visible = skin.accessory !== 'bunny' && skin.accessory !== 'petals' && skin.accessory !== 'bubble';
 }

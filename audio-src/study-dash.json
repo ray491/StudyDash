@@ -1,0 +1,409 @@
+{
+  "schema": "sound-effects/1",
+  "title": "Study Dash - Paper Arcade",
+  "seed": 2604,
+  "notes": "Sound effects for Study Dash, a Subway Surfers-style quiz runner. Palette: Paper Arcade. Warm chip notes and soft airy swishes for movement; tonal cues sit in C major pentatonic (C5, E5, G5, A5, C6) so they mix with the C major background track. Sounds stay short and dry so they read over music. Frequent sounds (movement, star pickups) are understated; rare cues (streak, milestone, correct, revive, game over) carry more weight. Made with sfx-skill by owoevan-dev, synthesis only: no recordings and no credit needed.",
+  "variants": 3,
+  "channels": 1,
+  "level": {
+    "mode": "match",
+    "target_lufs": -18,
+    "ceiling_dbtp": -1,
+    "limit_db": 6
+  },
+  "sounds": [
+    {
+      "id": "move",
+      "category": "impact",
+      "recipe": "impact.swing",
+      "params": {
+        "peak_hz": 1150,
+        "length": 0.16,
+        "tone": 1.5
+      },
+      "trim_db": -7,
+      "notes": "Lane change: a short, airy fwip. Heard often, so it stays soft and quiet."
+    },
+    {
+      "id": "jump",
+      "category": "retro",
+      "recipe": "retro.jump",
+      "params": {
+        "base_hz": 330,
+        "sweep": 12,
+        "length": 0.2,
+        "duty": 0.25,
+        "console": 1
+      },
+      "trim_db": -2,
+      "notes": "Jump: a warm pulse sliding up, rounder than the default."
+    },
+    {
+      "id": "slide",
+      "category": "foley",
+      "layers": [
+        {
+          "source": {
+            "type": "noise",
+            "color": "pink"
+          },
+          "start": 0,
+          "length": 0.28,
+          "filter": {
+            "type": "bandpass",
+            "cutoff": [
+              [0, 2800],
+              [0.08, 1900],
+              [0.28, 420]
+            ],
+            "q": 1.1
+          },
+          "env": {
+            "attack": 0.01,
+            "decay": 0.27
+          },
+          "gain_db": 10
+        },
+        {
+          "source": {
+            "type": "osc",
+            "wave": "triangle"
+          },
+          "pitch": [
+            [0, 392],
+            [0.22, 131]
+          ],
+          "start": 0,
+          "length": 0.22,
+          "env": {
+            "attack": 0.006,
+            "decay": 0.214
+          },
+          "gain_db": -12
+        }
+      ],
+      "chain": {
+        "eq": {
+          "low_cut_hz": 90
+        }
+      },
+      "vary": {
+        "pitch_cents": 35,
+        "time_pct": 6,
+        "cutoff_cents": 120,
+        "gain_db": 1.5
+      },
+      "trim_db": -4,
+      "notes": "Slide: a fast falling air swish with a soft low drop under it."
+    },
+    {
+      "id": "crash",
+      "category": "impact",
+      "layers": [
+        {
+          "source": {
+            "type": "osc",
+            "wave": "sine"
+          },
+          "pitch": [
+            [0, 150],
+            [0.07, 68],
+            [0.36, 44]
+          ],
+          "start": 0,
+          "length": 0.36,
+          "env": {
+            "attack": 0.002,
+            "decay": 0.35
+          },
+          "gain_db": -2
+        },
+        {
+          "source": {
+            "type": "noise",
+            "color": "pink"
+          },
+          "start": 0,
+          "length": 0.24,
+          "filter": {
+            "type": "lowpass",
+            "cutoff": [
+              [0, 3600],
+              [0.07, 1600],
+              [0.24, 520]
+            ],
+            "q": 0.9
+          },
+          "drive": 0.25,
+          "env": {
+            "attack": 0.001,
+            "decay": 0.23
+          },
+          "gain_db": 7
+        },
+        {
+          "source": {
+            "type": "modal",
+            "material": "wood",
+            "modes": 6,
+            "hardness": 0.7
+          },
+          "pitch": 185,
+          "start": 0,
+          "length": 0.24,
+          "env": {
+            "attack": 0.001,
+            "decay": 0.2
+          },
+          "gain_db": -3
+        }
+      ],
+      "chain": {
+        "saturation": {
+          "drive": 0.15,
+          "mix": 0.5
+        },
+        "eq": {
+          "low_cut_hz": 32,
+          "peak": {
+            "hz": 110,
+            "gain_db": 1.5,
+            "q": 0.9
+          }
+        }
+      },
+      "vary": {
+        "pitch_cents": 25,
+        "time_pct": 5,
+        "cutoff_cents": 100,
+        "gain_db": 1.5
+      },
+      "trim_db": 2,
+      "notes": "Crash: a low falling thump, a short pink-noise crunch and a wooden knock. It lands with weight in the toy-arcade palette."
+    },
+    {
+      "id": "quiz",
+      "category": "ui",
+      "recipe": "ui.notify",
+      "params": {
+        "base_hz": 784,
+        "interval": 5,
+        "note_length": 0.1,
+        "decay": 0.26,
+        "brightness": 0.55
+      },
+      "trim_db": -4,
+      "notes": "Question appears: two bright bell notes rising a fifth (G5 to D6) to call attention over the music."
+    },
+    {
+      "id": "tick",
+      "category": "ui",
+      "recipe": "ui.tick",
+      "params": {
+        "base_hz": 1500,
+        "length": 0.035,
+        "brightness": 0.35
+      },
+      "trim_db": -10,
+      "notes": "Last seconds of the question timer: a quiet, short tick."
+    },
+    {
+      "id": "correct",
+      "category": "ui",
+      "recipe": "ui.success",
+      "params": {
+        "base_hz": 523.25,
+        "note_length": 0.095,
+        "ring": 0.6,
+        "brightness": 0.5,
+        "warmth_db": -7,
+        "sparkle": 0.4
+      },
+      "trim_db": 0,
+      "notes": "Correct answer: a short rising C major arpeggio with a warm chord that rings."
+    },
+    {
+      "id": "wrong",
+      "category": "ui",
+      "recipe": "ui.error",
+      "params": {
+        "base_hz": 220,
+        "roughness": 0.5,
+        "pulse_length": 0.09,
+        "brightness": 0.5
+      },
+      "trim_db": -1,
+      "notes": "Wrong answer or time out: two low, rough pulses."
+    },
+    {
+      "id": "revive",
+      "category": "retro",
+      "recipe": "retro.extra_life",
+      "params": {
+        "base_hz": 523.25,
+        "note": 0.055,
+        "tail": 0.24,
+        "duty": 0.25,
+        "console": 1
+      },
+      "trim_db": -2,
+      "notes": "Back in the run after a crash: a quick pentatonic chip run up an octave."
+    },
+    {
+      "id": "gameover",
+      "category": "retro",
+      "layers": [
+        {
+          "source": {
+            "type": "chip",
+            "wave": "pulse",
+            "duty": 0.25
+          },
+          "pitch": 659.25,
+          "start": 0,
+          "length": 0.18,
+          "env": [
+            [0, 0],
+            [0.004, 1],
+            [0.18, 0, "lin"]
+          ],
+          "gain_db": -2
+        },
+        {
+          "source": {
+            "type": "chip",
+            "wave": "pulse",
+            "duty": 0.25
+          },
+          "pitch": 523.25,
+          "start": 0.18,
+          "length": 0.18,
+          "env": [
+            [0, 0],
+            [0.004, 1],
+            [0.18, 0, "lin"]
+          ],
+          "gain_db": -2
+        },
+        {
+          "source": {
+            "type": "chip",
+            "wave": "pulse",
+            "duty": 0.25
+          },
+          "pitch": 392,
+          "start": 0.36,
+          "length": 0.62,
+          "env": [
+            [0, 0],
+            [0.004, 1],
+            [0.62, 0, "lin"]
+          ],
+          "gain_db": -1
+        },
+        {
+          "source": {
+            "type": "osc",
+            "wave": "triangle"
+          },
+          "pitch": 196,
+          "start": 0.36,
+          "length": 0.62,
+          "env": {
+            "attack": 0.012,
+            "decay": 0.6
+          },
+          "gain_db": -9
+        }
+      ],
+      "chain": {
+        "eq": {
+          "low_cut_hz": 70
+        },
+        "tilt": {
+          "db": -1
+        }
+      },
+      "vary": {
+        "pitch_cents": 12,
+        "time_pct": 4,
+        "gain_db": 1
+      },
+      "trim_db": 0,
+      "notes": "Run over: three falling chip notes (E5, C5, G4) with a low triangle under the last note."
+    },
+    {
+      "id": "star",
+      "category": "ui",
+      "recipe": "ui.select",
+      "params": {
+        "base_hz": 1318.5,
+        "length": 0.07,
+        "brightness": 0.62
+      },
+      "trim_db": -6,
+      "notes": "Star pickup: one short, bright E6 bell-pluck. Heard very often in trails, so it stays soft; the game raises its pitch with the combo."
+    },
+    {
+      "id": "streak",
+      "category": "ui",
+      "recipe": "ui.notify",
+      "params": {
+        "base_hz": 1046.5,
+        "interval": 7,
+        "note_length": 0.075,
+        "decay": 0.26,
+        "brightness": 0.62
+      },
+      "trim_db": -3,
+      "notes": "Combo streak: two bell notes rising a fifth (C6 to G6), played when the combo reaches a new level."
+    },
+    {
+      "id": "milestone",
+      "category": "ui",
+      "recipe": "ui.success",
+      "params": {
+        "base_hz": 783.99,
+        "note_length": 0.085,
+        "ring": 0.5,
+        "brightness": 0.6,
+        "warmth_db": -8,
+        "sparkle": 0.55
+      },
+      "trim_db": -2,
+      "notes": "Every 100 meters: a bright G major arpeggio with a warm chord that rings (higher than the correct-answer cue)."
+    }
+  ],
+  "flows": [
+    {
+      "name": "star trail",
+      "sounds": ["star", "star", "star", "star", "star"],
+      "gap": 0.17
+    },
+    {
+      "name": "combo and milestone",
+      "sounds": ["star", "star", "star", "streak", "star", "milestone"],
+      "gap": 0.2
+    },
+    {
+      "name": "lane weave",
+      "sounds": ["move", "jump", "move", "slide"],
+      "gap": 0.12
+    },
+    {
+      "name": "crash and revive",
+      "sounds": ["crash", "quiz", "correct", "revive"],
+      "gap": 0.3
+    },
+    {
+      "name": "wrong answer",
+      "sounds": ["wrong", "gameover"],
+      "gap": 0.15
+    },
+    {
+      "name": "timer runs out",
+      "sounds": ["quiz", "tick", "tick", "tick", "wrong", "gameover"],
+      "gap": 0.25
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+export type SynthSfxName = 'powerup' | 'smash';
+
 export type SfxName =
   | 'move'
   | 'jump'
@@ -11,7 +13,8 @@ export type SfxName =
   | 'gameover'
   | 'star'
   | 'streak'
-  | 'milestone';
+  | 'milestone'
+  | SynthSfxName;
 
 export interface PlayOptions {
   /** Playback rate. 1 is the recorded pitch, 1.06 is one semitone up. */
@@ -142,8 +145,13 @@ class AudioEngine {
 
   play(name: SfxName, options?: PlayOptions): void {
     if (!this.sfxEnabled || !this.ctx || !this.master || this.ctx.state !== 'running') return;
+    const pitch = Math.min(2, Math.max(0.5, options?.pitch ?? 1));
+    const volume = Math.min(1.5, Math.max(0, options?.volume ?? 1));
     const list = this.buffers.get(name);
-    if (!list || list.length === 0) return;
+    if (!list || list.length === 0) {
+      if (name === 'powerup' || name === 'smash') this.playSynth(name, pitch, volume);
+      return;
+    }
     let index = Math.floor(Math.random() * list.length);
     if (list.length > 1 && index === this.lastVariant.get(name)) {
       index = (index + 1) % list.length;
@@ -151,9 +159,7 @@ class AudioEngine {
     this.lastVariant.set(name, index);
     const source = this.ctx.createBufferSource();
     source.buffer = list[index];
-    const pitch = Math.min(2, Math.max(0.5, options?.pitch ?? 1));
     source.playbackRate.value = pitch;
-    const volume = Math.min(1.5, Math.max(0, options?.volume ?? 1));
     if (volume === 1) {
       source.connect(this.master);
     } else {
@@ -163,6 +169,75 @@ class AudioEngine {
       gain.connect(this.master);
     }
     source.start();
+  }
+
+  /** Short cues made with Web Audio nodes, so power-ups need no extra sound files. */
+  private playSynth(name: SynthSfxName, pitch: number, volume: number): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master) return;
+    const out = ctx.createGain();
+    out.gain.value = volume;
+    out.connect(master);
+    const start = ctx.currentTime + 0.01;
+
+    if (name === 'powerup') {
+      // Bright four-note rise: C6, E6, G6, C7. The pitch picks the power-up flavor.
+      const notes = [1046.5, 1318.51, 1567.98, 2093];
+      notes.forEach((hz, i) => {
+        const at = start + i * 0.06;
+        const last = i === notes.length - 1;
+        const osc = ctx.createOscillator();
+        osc.type = last ? 'triangle' : 'square';
+        osc.frequency.setValueAtTime(hz * pitch, at);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(last ? 0.3 : 0.16, at + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + (last ? 0.38 : 0.2));
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(5200, at);
+        osc.connect(gain);
+        gain.connect(filter);
+        filter.connect(out);
+        osc.start(at);
+        osc.stop(at + 0.42);
+      });
+      return;
+    }
+
+    // Smash: a falling thump plus a short band-passed noise crunch.
+    const thump = ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(190 * pitch, start);
+    thump.frequency.exponentialRampToValueAtTime(58 * pitch, start + 0.16);
+    const thumpGain = ctx.createGain();
+    thumpGain.gain.setValueAtTime(0.0001, start);
+    thumpGain.gain.exponentialRampToValueAtTime(0.42, start + 0.012);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+    thump.connect(thumpGain);
+    thumpGain.connect(out);
+    thump.start(start);
+    thump.stop(start + 0.22);
+
+    const length = Math.floor(ctx.sampleRate * 0.2);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 1.1;
+    band.frequency.setValueAtTime(2400 * pitch, start);
+    band.frequency.exponentialRampToValueAtTime(480, start + 0.18);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.36, start);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+    noise.connect(band);
+    band.connect(noiseGain);
+    noiseGain.connect(out);
+    noise.start(start);
   }
 
   /** Low engine rumble for a large vehicle passing close to the runner. Pass 0 to fade it out. */

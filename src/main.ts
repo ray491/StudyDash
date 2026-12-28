@@ -1,12 +1,28 @@
 import './style.css';
 import './home.css';
 import { DIFFICULTY_OPTIONS, type Difficulty, type Question, type QuizTrigger } from './types';
-import { RunnerGame, type RunnerHud, type StarPickup } from './game/RunnerGame';
+import {
+  RunnerGame,
+  type ActivePowerup,
+  type PowerupKind,
+  type PowerupPickup,
+  type RunnerHud,
+  type StarPickup,
+} from './game/RunnerGame';
 import { getWorldAssets, type WorldAssets } from './game/polyhaven';
+import {
+  DEFAULT_SKIN,
+  SKINS,
+  getSkin,
+  isSkinId,
+  skinPortraitSvg,
+  type SkinId,
+} from './game/skins';
 import { extractDocument } from './quiz/extract';
 import { buildQuiz } from './quiz/generate';
 import { QuizOverlay } from './ui/QuizOverlay';
 import { el } from './ui/dom';
+import { hydrateTablerIcons, tablerIcon, tablerIconBody } from './ui/icons';
 import { audio } from './audio/AudioEngine';
 import {
   LANGUAGE_OPTIONS,
@@ -15,6 +31,7 @@ import {
   setActiveLanguage,
   t,
   type Language,
+  type TranslationKey,
 } from './i18n';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -23,6 +40,8 @@ const BEST_KEY = 'study-dash-best-score';
 const SETTINGS_KEY = 'study-dash-settings';
 const LEADERBOARD_KEY = 'study-dash-leaderboard';
 const LEADERBOARD_LIMIT = 8;
+const PROFILE_KEY = 'study-dash-profile';
+const FREE_RUN_PRICE = 60;
 
 interface AppSettings {
   language: Language;
@@ -39,6 +58,52 @@ interface LeaderboardEntry {
   difficulty: Difficulty;
   date: number;
 }
+
+interface PlayerProfile {
+  /** Stars saved for the shop. Each star collected on the track adds one. */
+  stars: number;
+  ownedSkins: SkinId[];
+  equippedSkin: SkinId;
+  freeRunUnlocked: boolean;
+  /** Best distance in a free run, in meters. */
+  bestFreeDistance: number;
+}
+
+const SKIN_NAME_KEYS: Record<SkinId, TranslationKey> = {
+  classic: 'skin.classic',
+  sunny: 'skin.sunny',
+  berry: 'skin.berry',
+  midnight: 'skin.midnight',
+  royal: 'skin.royal',
+  comet: 'skin.comet',
+  ember: 'skin.ember',
+  blossom: 'skin.blossom',
+  hops: 'skin.hops',
+};
+
+const SKIN_TAG_KEYS: Record<SkinId, TranslationKey> = {
+  classic: 'skin.classicTag',
+  sunny: 'skin.sunnyTag',
+  berry: 'skin.berryTag',
+  midnight: 'skin.midnightTag',
+  royal: 'skin.royalTag',
+  comet: 'skin.cometTag',
+  ember: 'skin.emberTag',
+  blossom: 'skin.blossomTag',
+  hops: 'skin.hopsTag',
+};
+
+const STAR_ICON_SVG = tablerIcon('filled/star', 'shop-star').replace(
+  'fill="currentColor"',
+  'fill="#ffc81e" stroke="#1f232b" stroke-width="1.6" stroke-linejoin="round"',
+);
+
+const FREE_RUN_ICON =
+  '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="2" y="2" width="44" height="44" rx="13" fill="#5cc0e0" stroke="#1f232b" stroke-width="3.4"/><g transform="translate(12 12)" fill="none" stroke="#fff6d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+  tablerIconBody('outline/rocket') +
+  '</g></svg>';
+
+hydrateTablerIcons();
 
 const DEFAULT_SETTINGS: AppSettings = { language: 'en', music: true, sfx: true };
 
@@ -58,6 +123,7 @@ const recordsBtn = byId<HTMLButtonElement>('records-btn');
 const recordsCloseBtn = byId<HTMLButtonElement>('records-close');
 const recordsBestScore = byId<HTMLElement>('records-best-score');
 const recordsBestNote = byId<HTMLElement>('records-best-note');
+const recordsFree = byId<HTMLElement>('records-free');
 const recordsPlayBtn = byId<HTMLButtonElement>('records-play-btn');
 const leaderboardDialog = byId<HTMLDialogElement>('leaderboard-dialog');
 const leaderboardBtn = byId<HTMLButtonElement>('leaderboard-btn');
@@ -65,6 +131,16 @@ const leaderboardCloseBtn = byId<HTMLButtonElement>('leaderboard-close');
 const leaderboardPlayBtn = byId<HTMLButtonElement>('leaderboard-play-btn');
 const leaderboardList = byId<HTMLOListElement>('leaderboard-list');
 const leaderboardEmpty = byId<HTMLElement>('leaderboard-empty');
+const shopDialog = byId<HTMLDialogElement>('shop-dialog');
+const shopBtn = byId<HTMLButtonElement>('shop-btn');
+const shopCloseBtn = byId<HTMLButtonElement>('shop-close');
+const shopGrid = byId<HTMLElement>('shop-grid');
+const shopFree = byId<HTMLElement>('shop-free');
+const shopStars = byId<HTMLElement>('shop-stars');
+const shopNote = byId<HTMLElement>('shop-note');
+const walletChip = byId<HTMLButtonElement>('wallet-chip');
+const walletStars = byId<HTMLElement>('wallet-stars');
+const freeRunBtn = byId<HTMLButtonElement>('free-run-btn');
 const settingsDialog = byId<HTMLDialogElement>('settings-dialog');
 const settingsBtn = byId<HTMLButtonElement>('settings-btn');
 const settingsCloseBtn = byId<HTMLButtonElement>('settings-close');
@@ -102,6 +178,7 @@ const hudScore = byId<HTMLElement>('hud-score');
 const comboBadge = byId<HTMLElement>('combo-badge');
 const comboX = byId<HTMLElement>('combo-x');
 const fxLayer = byId<HTMLElement>('fx-layer');
+const powerupStack = byId<HTMLElement>('powerup-stack');
 const exitBtn = byId<HTMLButtonElement>('exit-btn');
 const soundBtn = byId<HTMLButtonElement>('sound-btn');
 const controlsHint = byId<HTMLElement>('controls-hint');
@@ -126,6 +203,10 @@ let shownCombo = 0;
 let toastTimer = 0;
 let demoLoading = false;
 let settings: AppSettings = loadSettings();
+let profile: PlayerProfile = loadProfile();
+let freeRun = false;
+let freeRunLoading = false;
+let shopNoteTimer = 0;
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
 function totalScore(): number {
@@ -184,6 +265,70 @@ function setCombo(value: number): void {
   if (value > previous) popNode(comboBadge);
 }
 
+const POWERUP_ICONS: Record<PowerupKind, string> = {
+  shield: tablerIcon('filled/shield-check').replaceAll('currentColor', '#fff6e6'),
+  magnet: tablerIcon('filled/magnet').replaceAll('currentColor', '#fff6e6'),
+  double: tablerIcon('outline/multiplier-2x')
+    .replaceAll('currentColor', '#fff6e6')
+    .replace('stroke-width="2"', 'stroke-width="2.6"'),
+};
+
+const POWERUP_NAME_KEYS: Record<PowerupKind, TranslationKey> = {
+  shield: 'powerup.shield',
+  magnet: 'powerup.magnet',
+  double: 'powerup.double',
+};
+
+interface PowerupBadge {
+  root: HTMLElement;
+  time: HTMLElement;
+  fill: HTMLElement;
+}
+
+const powerupBadges = new Map<PowerupKind, PowerupBadge>();
+
+function createPowerupBadge(kind: PowerupKind): PowerupBadge {
+  const root = el('div', `powerup-badge pu-${kind}`);
+  const icon = el('span', 'powerup-icon');
+  icon.innerHTML = POWERUP_ICONS[kind];
+  const info = el('span', 'powerup-info');
+  const name = el('span', 'powerup-name', t(POWERUP_NAME_KEYS[kind]));
+  const time = el('span', 'powerup-time', '');
+  info.append(name, time);
+  const meter = el('span', 'powerup-meter');
+  const fill = el('i');
+  meter.append(fill);
+  root.append(icon, info, meter);
+  return { root, time, fill };
+}
+
+function updatePowerupHud(list: ActivePowerup[]): void {
+  const active = new Set<PowerupKind>();
+  for (const item of list) {
+    active.add(item.kind);
+    let badge = powerupBadges.get(item.kind);
+    if (!badge) {
+      badge = createPowerupBadge(item.kind);
+      powerupBadges.set(item.kind, badge);
+      powerupStack.append(badge.root);
+    }
+    badge.time.textContent = `${item.remaining.toFixed(1)}s`;
+    const ratio = Math.max(0, Math.min(1, item.remaining / item.duration));
+    badge.fill.style.width = `${(ratio * 100).toFixed(1)}%`;
+    badge.root.classList.toggle('is-ending', item.remaining <= 1.5);
+  }
+  for (const [kind, badge] of powerupBadges) {
+    if (active.has(kind)) continue;
+    badge.root.remove();
+    powerupBadges.delete(kind);
+  }
+}
+
+function clearPowerupHud(): void {
+  powerupBadges.clear();
+  powerupStack.replaceChildren();
+}
+
 function applyHud(stats: RunnerHud): void {
   hudDistance.textContent = `${stats.distance} m`;
   if (stats.stars !== stars) {
@@ -193,6 +338,7 @@ function applyHud(stats: RunnerHud): void {
   }
   starPoints = stats.starPoints;
   setCombo(stats.combo);
+  updatePowerupHud(stats.powerups);
   updateScore(false);
 }
 
@@ -206,6 +352,15 @@ function resetRunStats(): void {
   comboBadge.hidden = true;
   comboBadge.classList.remove('is-hot', 'is-blazing', 'pop');
   fxLayer.replaceChildren();
+  clearPowerupHud();
+}
+
+function addFxPopup(popup: HTMLElement, left: number, top: number): void {
+  popup.style.left = `${left.toFixed(1)}%`;
+  popup.style.top = `${top.toFixed(1)}%`;
+  while (fxLayer.childElementCount >= 14) fxLayer.firstElementChild?.remove();
+  fxLayer.append(popup);
+  window.setTimeout(() => popup.remove(), 900);
 }
 
 function showStarPopup(pickup: StarPickup): void {
@@ -220,11 +375,14 @@ function showStarPopup(pickup: StarPickup): void {
     `fx-popup${pickup.label ? ' is-label' : ''}`,
     pickup.label ? `${pickup.label} +${pickup.points}` : `+${pickup.points}`,
   );
-  popup.style.left = `${left.toFixed(1)}%`;
-  popup.style.top = `${top.toFixed(1)}%`;
-  while (fxLayer.childElementCount >= 14) fxLayer.firstElementChild?.remove();
-  fxLayer.append(popup);
-  window.setTimeout(() => popup.remove(), 900);
+  addFxPopup(popup, left, top);
+}
+
+function showPowerupPopup(pickup: PowerupPickup): void {
+  const popup = el('div', `fx-popup is-powerup pu-${pickup.kind}`, t(POWERUP_NAME_KEYS[pickup.kind]));
+  const left = Math.min(80, Math.max(20, pickup.nx * 100));
+  const top = Math.min(66, Math.max(22, pickup.ny * 100 - 8));
+  addFxPopup(popup, left, top);
 }
 
 function showMilestone(meters: number): void {
@@ -314,6 +472,8 @@ function refreshLanguageUi(): void {
   updateControlsHint();
   updateRecordsDialog();
   renderLeaderboard();
+  updateWalletUi();
+  renderShop();
   if (!loading) startBtnLabel.textContent = t('play.build');
 }
 
@@ -405,9 +565,205 @@ function renderLeaderboard(): void {
   });
 }
 
+function loadProfile(): PlayerProfile {
+  const fallback: PlayerProfile = {
+    stars: 0,
+    ownedSkins: [DEFAULT_SKIN],
+    equippedSkin: DEFAULT_SKIN,
+    freeRunUnlocked: false,
+    bestFreeDistance: 0,
+  };
+  try {
+    const raw = window.localStorage.getItem(PROFILE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PlayerProfile> | null;
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    const stars =
+      typeof parsed.stars === 'number' && Number.isFinite(parsed.stars) ? Math.max(0, Math.floor(parsed.stars)) : 0;
+    const owned = Array.isArray(parsed.ownedSkins) ? parsed.ownedSkins.filter(isSkinId) : [];
+    const ownedSkins = Array.from(new Set<SkinId>([DEFAULT_SKIN, ...owned]));
+    const equippedSkin =
+      isSkinId(parsed.equippedSkin) && ownedSkins.includes(parsed.equippedSkin) ? parsed.equippedSkin : DEFAULT_SKIN;
+    const bestFreeDistance =
+      typeof parsed.bestFreeDistance === 'number' && Number.isFinite(parsed.bestFreeDistance)
+        ? Math.max(0, Math.floor(parsed.bestFreeDistance))
+        : 0;
+    return {
+      stars,
+      ownedSkins,
+      equippedSkin,
+      freeRunUnlocked: parsed.freeRunUnlocked === true,
+      bestFreeDistance,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveProfile(): void {
+  try {
+    window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Storage can be blocked; the star bank and skins then last for this visit only.
+  }
+}
+
+function addStars(count: number): void {
+  if (count <= 0) return;
+  profile.stars += count;
+  saveProfile();
+  updateWalletUi();
+  popNode(walletChip);
+}
+
+function updateWalletUi(): void {
+  const text = formatScore(profile.stars);
+  walletStars.textContent = text;
+  shopStars.textContent = text;
+  const label = t('shop.openWallet', { n: profile.stars });
+  walletChip.setAttribute('aria-label', label);
+  walletChip.title = label;
+  freeRunBtn.hidden = !profile.freeRunUnlocked;
+}
+
+function showShopNote(message: string): void {
+  window.clearTimeout(shopNoteTimer);
+  shopNote.textContent = message;
+  shopNote.classList.remove('pop');
+  if (!message) return;
+  void shopNote.offsetWidth;
+  shopNote.classList.add('pop');
+  shopNoteTimer = window.setTimeout(() => {
+    shopNote.textContent = '';
+    shopNote.classList.remove('pop');
+  }, 3200);
+}
+
+function renderFreeRunOffer(): void {
+  shopFree.replaceChildren();
+  const unlocked = profile.freeRunUnlocked;
+  const canUnlock = profile.stars >= FREE_RUN_PRICE;
+  shopFree.classList.toggle('is-unlocked', unlocked);
+
+  const icon = el('div', 'shop-free-icon');
+  icon.innerHTML = FREE_RUN_ICON;
+
+  const body = el('div', 'shop-free-body');
+  const titleRow = el('div', 'shop-free-title-row');
+  titleRow.append(el('h4', 'shop-free-title', t('shop.freeTitle')), el('span', 'shop-free-tag', t('shop.freeNoQuiz')));
+  body.append(titleRow, el('p', 'shop-free-text', t('shop.freeBody')));
+
+  const actions = el('div', 'shop-free-actions');
+  if (unlocked) {
+    const start = el('button', 'shop-btn is-start', t('shop.freeStart'));
+    start.type = 'button';
+    start.dataset.shopAction = 'start-free';
+    actions.append(start, el('span', 'shop-hint shop-hint--ok', t('shop.freeUnlockedNote')));
+  } else {
+    const unlock = el('button', 'shop-btn is-buy');
+    unlock.type = 'button';
+    unlock.dataset.shopAction = 'unlock-free';
+    unlock.disabled = !canUnlock;
+    unlock.setAttribute('aria-label', t('shop.freeAria', { n: FREE_RUN_PRICE }));
+    const price = el('span', 'shop-price');
+    price.innerHTML = STAR_ICON_SVG;
+    price.append(el('span', undefined, String(FREE_RUN_PRICE)));
+    unlock.append(el('span', undefined, t('shop.freeUnlock')), price);
+    actions.append(unlock);
+    if (!canUnlock) actions.append(el('span', 'shop-hint', t('shop.needMore', { n: FREE_RUN_PRICE - profile.stars })));
+  }
+
+  shopFree.append(icon, body, actions);
+}
+
+function renderShop(): void {
+  shopStars.textContent = formatScore(profile.stars);
+  shopGrid.replaceChildren();
+  for (const skin of SKINS) {
+    const owned = profile.ownedSkins.includes(skin.id);
+    const equipped = profile.equippedSkin === skin.id;
+    const canBuy = profile.stars >= skin.price;
+    const name = t(SKIN_NAME_KEYS[skin.id]);
+
+    const card = el('article', `shop-skin${equipped ? ' is-equipped' : ''}`);
+    const portrait = el('div', 'shop-portrait');
+    portrait.innerHTML = skinPortraitSvg(skin);
+    const info = el('div', 'shop-skin-info');
+    info.append(el('h4', 'shop-skin-name', name), el('p', 'shop-skin-tag', t(SKIN_TAG_KEYS[skin.id])));
+
+    const footer = el('div', 'shop-skin-footer');
+    if (equipped) {
+      // A status label, not a button: Tab skips it, and focus can land on it after a swap.
+      const status = el('span', 'shop-btn is-equipped shop-status', t('shop.equipped'));
+      status.tabIndex = -1;
+      status.dataset.skinStatus = skin.id;
+      status.setAttribute('aria-label', t('shop.equippedAria', { name }));
+      footer.append(status);
+    } else {
+      const button = el('button', 'shop-btn');
+      button.type = 'button';
+      if (owned) {
+        button.classList.add('is-equip');
+        button.dataset.shopAction = 'equip';
+        button.dataset.skin = skin.id;
+        button.textContent = t('shop.equip');
+        button.setAttribute('aria-label', t('shop.equipAria', { name }));
+      } else {
+        button.classList.add('is-buy');
+        button.dataset.shopAction = 'buy';
+        button.dataset.skin = skin.id;
+        button.disabled = !canBuy;
+        button.setAttribute('aria-label', t('shop.buyAria', { name, n: skin.price }));
+        const price = el('span', 'shop-price');
+        price.innerHTML = STAR_ICON_SVG;
+        price.append(el('span', undefined, String(skin.price)));
+        button.append(el('span', undefined, t('shop.buy')), price);
+      }
+      footer.append(button);
+    }
+    if (!owned && !canBuy) footer.append(el('span', 'shop-hint', t('shop.needMore', { n: skin.price - profile.stars })));
+
+    card.append(portrait, info, footer);
+    shopGrid.append(card);
+  }
+  renderFreeRunOffer();
+}
+
+function openShop(): void {
+  menuToast.hidden = true;
+  showShopNote('');
+  renderShop();
+  if (!shopDialog.open) shopDialog.showModal();
+}
+
+async function startFreeRun(): Promise<void> {
+  if (!profile.freeRunUnlocked || loading || freeRunLoading) return;
+  freeRunLoading = true;
+  audio.unlock();
+  audio.startMusic();
+  let assets: WorldAssets | null = null;
+  try {
+    assets = await getWorldAssets();
+  } catch {
+    assets = null;
+  }
+  freeRunLoading = false;
+  bank = [];
+  usedIds = new Set();
+  answered = 0;
+  correct = 0;
+  try {
+    startGame('free', assets);
+  } catch (error) {
+    audio.stopMusic();
+    closeMenuDialogs();
+    showToast(error instanceof Error ? error.message : t('play.errWebgl'));
+  }
+}
+
 function closeMenuDialogs(): void {
   menuToast.hidden = true;
-  for (const dialog of [playDialog, recordsDialog, howDialog, leaderboardDialog, settingsDialog]) {
+  for (const dialog of [playDialog, recordsDialog, howDialog, leaderboardDialog, shopDialog, settingsDialog]) {
     if (dialog.open) dialog.close();
   }
 }
@@ -421,6 +777,12 @@ function updateRecordsDialog(): void {
   const best = readBestScore();
   recordsBestScore.textContent = best > 0 ? formatScore(best) : '—';
   recordsBestNote.textContent = best > 0 ? t('records.noteBest') : t('records.noteEmpty');
+  recordsFree.hidden = !profile.freeRunUnlocked;
+  if (profile.freeRunUnlocked) {
+    recordsFree.textContent = t('records.freeBest', {
+      n: profile.bestFreeDistance > 0 ? `${profile.bestFreeDistance} m` : '—',
+    });
+  }
 }
 
 async function loadDemoRun(): Promise<void> {
@@ -679,6 +1041,76 @@ sfxToggle.addEventListener('click', () => {
 shareBtn.addEventListener('click', () => {
   void sharePage();
 });
+
+shopBtn.addEventListener('click', openShop);
+walletChip.addEventListener('click', openShop);
+freeRunBtn.addEventListener('click', () => {
+  void startFreeRun();
+});
+shopCloseBtn.addEventListener('click', () => shopDialog.close());
+shopDialog.addEventListener('click', (event) => {
+  if (event.target === shopDialog) shopDialog.close();
+});
+/** The shop rebuilds its buttons on every change, so put keyboard focus back on the matching control. */
+function focusShopControl(action: 'buy' | 'equip' | 'unlock-free', skinId?: SkinId): void {
+  if (action === 'unlock-free') {
+    shopFree.querySelector<HTMLElement>('[data-shop-action="start-free"]')?.focus();
+    return;
+  }
+  if (skinId) shopGrid.querySelector<HTMLElement>(`[data-skin-status="${skinId}"]`)?.focus({ preventScroll: true });
+}
+
+shopGrid.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-shop-action]');
+  if (!button || button.disabled) return;
+  const action = button.dataset.shopAction;
+  const skinId = button.dataset.skin;
+  if (!skinId || !isSkinId(skinId)) return;
+  if (action === 'buy') {
+    const skin = getSkin(skinId);
+    if (profile.ownedSkins.includes(skinId) || profile.stars < skin.price) return;
+    profile.stars -= skin.price;
+    profile.ownedSkins.push(skinId);
+    profile.equippedSkin = skinId;
+    saveProfile();
+    updateWalletUi();
+    renderShop();
+    audio.unlock();
+    audio.play('powerup', { pitch: 1.2, volume: 0.9 });
+    showShopNote(t('toast.skinBought', { name: t(SKIN_NAME_KEYS[skinId]) }));
+    focusShopControl('buy', skinId);
+    return;
+  }
+  if (action === 'equip') {
+    if (!profile.ownedSkins.includes(skinId) || profile.equippedSkin === skinId) return;
+    profile.equippedSkin = skinId;
+    saveProfile();
+    renderShop();
+    audio.unlock();
+    audio.play('move', { pitch: 1.15 });
+    showShopNote(t('toast.skinEquipped', { name: t(SKIN_NAME_KEYS[skinId]) }));
+    focusShopControl('equip', skinId);
+  }
+});
+shopFree.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-shop-action]');
+  if (!button || button.disabled) return;
+  const action = button.dataset.shopAction;
+  if (action === 'unlock-free') {
+    if (profile.freeRunUnlocked || profile.stars < FREE_RUN_PRICE) return;
+    profile.stars -= FREE_RUN_PRICE;
+    profile.freeRunUnlocked = true;
+    saveProfile();
+    updateWalletUi();
+    renderShop();
+    audio.unlock();
+    audio.play('powerup', { pitch: 1.35, volume: 0.95 });
+    showShopNote(t('toast.freeUnlocked'));
+    focusShopControl('unlock-free');
+  } else if (action === 'start-free') {
+    void startFreeRun();
+  }
+});
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-demo-run]')) {
   button.addEventListener('click', () => {
     void loadDemoRun();
@@ -690,7 +1122,7 @@ function updateControlsHint(): void {
 }
 
 async function startQuizBuild(): Promise<void> {
-  if (!selectedFile || loading) return;
+  if (!selectedFile || loading || freeRunLoading) return;
   loading = true;
   setError(null);
   setLoading(true, t('play.reading'));
@@ -721,9 +1153,10 @@ function disposeGame(): void {
   }
 }
 
-function startGame(source: 'ai' | 'local', assets: WorldAssets | null): void {
+function startGame(source: 'ai' | 'local' | 'free', assets: WorldAssets | null): void {
   disposeGame();
   closeMenuDialogs();
+  freeRun = source === 'free';
   quizOpen = false;
   quizLayer.hidden = true;
   quizLayer.replaceChildren();
@@ -733,8 +1166,13 @@ function startGame(source: 'ai' | 'local', assets: WorldAssets | null): void {
   const diff = currentDifficulty();
   resetRunStats();
   hudDistance.textContent = '0 m';
-  hudDifficulty.textContent = t('quiz.timerLabel', { difficulty: difficultyLabel(diff.id), seconds: diff.seconds });
-  hudDifficulty.title = source === 'ai' ? t('hud.aiTitle') : t('hud.localTitle');
+  if (freeRun) {
+    hudDifficulty.textContent = t('hud.freeRun');
+    hudDifficulty.title = t('hud.freeRunTitle');
+  } else {
+    hudDifficulty.textContent = t('quiz.timerLabel', { difficulty: difficultyLabel(diff.id), seconds: diff.seconds });
+    hudDifficulty.title = source === 'ai' ? t('hud.aiTitle') : t('hud.localTitle');
+  }
 
   audio.duckMusic(false);
   audio.startMusic();
@@ -750,8 +1188,12 @@ function startGame(source: 'ai' | 'local', assets: WorldAssets | null): void {
           applyHud(stats);
         },
         onStar: (pickup) => {
+          addStars(1);
           showStarPopup(pickup);
           updateScore(true);
+        },
+        onPowerup: (pickup) => {
+          showPowerupPopup(pickup);
         },
         onComboEnd: () => {
           setCombo(0);
@@ -762,6 +1204,7 @@ function startGame(source: 'ai' | 'local', assets: WorldAssets | null): void {
         },
       },
       assets,
+      { skin: profile.equippedSkin, freeRun },
     );
   } catch (error) {
     audio.stopMusic();
@@ -786,9 +1229,11 @@ function returnToUpload(): void {
   gameoverLayer.replaceChildren();
   gameScreen.hidden = true;
   uploadScreen.hidden = false;
+  freeRun = false;
   resetRunStats();
   setLoading(false);
   updateFileUI();
+  updateWalletUi();
 }
 
 function pickUnusedQuestion(): Question | null {
@@ -800,6 +1245,14 @@ function pickUnusedQuestion(): Question | null {
 async function handleQuestionTrigger(kind: QuizTrigger): Promise<void> {
   const activeGame = game;
   if (!activeGame || quizOpen) return;
+
+  if (freeRun) {
+    // Free runs have no quiz: a crash ends the run at once.
+    audio.play('gameover');
+    activeGame.endRun();
+    showGameOver();
+    return;
+  }
 
   const question = pickUnusedQuestion();
   if (!question) {
@@ -835,6 +1288,7 @@ async function handleQuestionTrigger(kind: QuizTrigger): Promise<void> {
       audio.play('revive');
       activeGame.revive();
     } else {
+      activeGame.cheerCrowd(0.9);
       activeGame.resume();
     }
   } else {
@@ -850,6 +1304,7 @@ function showGameOver(): void {
   hudDistance.textContent = `${distance} m`;
   setCombo(0);
   fxLayer.replaceChildren();
+  clearPowerupHud();
   gameoverLayer.replaceChildren();
   gameoverLayer.hidden = false;
   audio.duckMusic(true);
@@ -860,50 +1315,79 @@ function showGameOver(): void {
   card.setAttribute('aria-labelledby', 'gameover-title');
 
   const score = totalScore();
-  const bestBefore = readBestScore();
-  const isBest = score > bestBefore;
-  if (isBest) writeBestScore(score);
-  const best = Math.max(bestBefore, score);
-  saveLeaderboardEntry({
-    score,
-    distance,
-    correct,
-    total: answered,
-    stars,
-    difficulty,
-    date: Date.now(),
-  });
+  let isBest = false;
+  if (freeRun) {
+    isBest = distance > profile.bestFreeDistance;
+    if (isBest) {
+      profile.bestFreeDistance = distance;
+      saveProfile();
+    }
+  } else {
+    const bestBefore = readBestScore();
+    isBest = score > bestBefore;
+    if (isBest) writeBestScore(score);
+    saveLeaderboardEntry({
+      score,
+      distance,
+      correct,
+      total: answered,
+      stars,
+      difficulty,
+      date: Date.now(),
+    });
+  }
 
   const mascot = el('img', 'gameover-mascot');
   mascot.src = '/mascot.webp';
   mascot.alt = '';
   card.append(mascot);
   card.append(
-    el('p', `brand-kicker${isBest ? ' is-best' : ''}`, isBest ? t('gameover.newBestKicker') : t('gameover.runOverKicker')),
+    el(
+      'p',
+      `brand-kicker${isBest ? ' is-best' : ''}`,
+      isBest ? t('gameover.newBestKicker') : freeRun ? t('gameover.freeRunKicker') : t('gameover.runOverKicker'),
+    ),
   );
 
-  const title = el('h2', 'gameover-title', isBest ? t('gameover.newBestTitle') : t('gameover.goodRun'));
+  const title = el(
+    'h2',
+    'gameover-title',
+    isBest ? (freeRun ? t('gameover.newBestFreeTitle') : t('gameover.newBestTitle')) : t('gameover.goodRun'),
+  );
   title.id = 'gameover-title';
   card.append(title);
 
-  const cleared = answered >= bank.length && bank.length > 0;
-  card.append(el('p', 'gameover-sub', cleared ? t('gameover.cleared') : t('gameover.tryAgain')));
+  const cleared = !freeRun && answered >= bank.length && bank.length > 0;
+  card.append(
+    el('p', 'gameover-sub', cleared ? t('gameover.cleared') : freeRun ? t('gameover.freeSub') : t('gameover.tryAgain')),
+  );
 
   const distanceEl = el('p', 'gameover-distance', String(distance));
   distanceEl.append(el('small', undefined, 'm'));
   card.append(distanceEl);
 
-  const stats = el('div', 'gameover-stats');
+  const stats = el('div', `gameover-stats${freeRun ? ' is-free' : ''}`);
   const statStars = el('div', 'gameover-stat');
   statStars.append(el('span', undefined, t('gameover.stars')), el('strong', undefined, String(stars)));
   const statScore = el('div', 'gameover-stat');
   statScore.append(el('span', undefined, t('gameover.score')), el('strong', undefined, formatScore(score)));
-  const statCorrect = el('div', 'gameover-stat');
-  statCorrect.append(el('span', undefined, t('gameover.correct')), el('strong', undefined, `${correct}/${answered}`));
-  const statBest = el('div', 'gameover-stat');
-  statBest.append(el('span', undefined, t('gameover.best')), el('strong', undefined, formatScore(best)));
-  stats.append(statStars, statScore, statCorrect, statBest);
+  stats.append(statStars, statScore);
+  if (freeRun) {
+    const statBest = el('div', 'gameover-stat');
+    statBest.append(
+      el('span', undefined, t('gameover.bestDistance')),
+      el('strong', undefined, `${profile.bestFreeDistance} m`),
+    );
+    stats.append(statBest);
+  } else {
+    const statCorrect = el('div', 'gameover-stat');
+    statCorrect.append(el('span', undefined, t('gameover.correct')), el('strong', undefined, `${correct}/${answered}`));
+    const statBest = el('div', 'gameover-stat');
+    statBest.append(el('span', undefined, t('gameover.best')), el('strong', undefined, formatScore(Math.max(readBestScore(), score))));
+    stats.append(statCorrect, statBest);
+  }
   card.append(stats);
+  card.append(el('p', 'gameover-bank', t('gameover.bank', { n: formatScore(profile.stars) })));
 
   const actions = el('div', 'gameover-actions');
   const againBtn = el('button', 'btn btn-primary', t('gameover.again'));
@@ -918,7 +1402,7 @@ function showGameOver(): void {
     audio.duckMusic(false);
     game?.restart();
   });
-  const newFileBtn = el('button', 'btn btn-secondary', t('gameover.newFile'));
+  const newFileBtn = el('button', 'btn btn-secondary', freeRun ? t('gameover.menu') : t('gameover.newFile'));
   newFileBtn.type = 'button';
   newFileBtn.addEventListener('click', returnToUpload);
   actions.append(againBtn, newFileBtn);
